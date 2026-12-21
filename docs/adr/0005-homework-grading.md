@@ -1,6 +1,6 @@
 # 0005. Grading against a rubric
 
-- Status: Proposed
+- Status: Proposed (all main questions answered by Roland, 2026-12-21; awaiting acceptance)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0006 code execution](0006-homework-code-execution.md), [0007 documents](0007-homework-document-deliverables.md), [homework vision](../homework-vision.md)
@@ -47,7 +47,7 @@ Precedents in the codebase:
 
 ### C. Consistency
 
-1. Rubric and any hidden tests **committed at acceptance**, hidden or visible as decided.
+1. Rubric **committed at acceptance**; hidden tests and the reference solution committed at the first grading (see the decision below), then frozen for later attempts.
 2. Grade **per criterion** in a structured result, with quoted evidence (file and line).
 3. Fixed grading prompt version and model, stored with the grade; temperature as low as the provider allows.
 4. Optional: grade twice and flag disagreements above a threshold for a third pass (costs double).
@@ -66,19 +66,75 @@ Precedents in the codebase:
 - C4 doubles cost; useful as an opt-in for big assignments only.
 - D1 encourages iteration but can turn into test-driven guessing if tests are visible.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-21)
 
-- A1, analytic rubric with gates; the rubric is **shown to the learner** with the brief (as in real courses).
-- B3, tests and checks first, then agent grading per criterion, as a `ctx.workers` task with a strict schema.
-- C1 to C3 always; C4 off by default.
-- D2, up to 2 graded re-submissions, with the latest counting. Hidden tests stay hidden until the final grade.
-- Strong model slot for grading by default (judgement matters more than cost here, and it runs rarely).
+- **Rubric: A1**, analytic rubric with must-pass gates (for example "compiles").
+- **Grade scale: points out of 100**, summed from the per-criterion points, plus
+  pass/fail gates.
+- **Who grades: B3.** Tests and checks run first, then the agent grades each
+  criterion, as a `ctx.workers` task with a strict result schema.
+- **Consistency:** C1 to C3 always. C4 (grade twice) is off by default (not yet confirmed, open question 1).
+- **Grading model:** the Strong slot by default, changeable in settings.
+
+### Rubric visibility (Roland's choice; the recommendation had been "visible from the start")
+
+The rubric is **hidden until after the first submission** by default. The learner
+chooses when it appears, with a global default in settings and an override per
+assignment, changeable until the rubric has been shown:
+
+| Setting | Rubric shown |
+| --- | --- |
+| Immediately | with the brief |
+| After the first submission (default) | with the first grade |
+| After N submissions | with the Nth grade |
+| After the final grade | at the end |
+
+The rubric is still **committed at acceptance**, so grading cannot move the goalposts.
+
+### Resubmissions
+
+Default: **2 graded resubmissions, the latest counts**. Global default in settings
+and an override per assignment: any number, **unlimited**, and **best or latest**
+counts.
+
+### Hidden tests and the reference solution
+
+- Hidden tests are **allowed**. Setting "Hide tests until the final grade", **on**
+  by default, with a per-assignment override (off makes every test visible with the brief).
+- A **reference solution** is used when it helps grading.
+- To keep them out of reach before the attempt is done, **neither exists before the
+  first submission**. At the first grading a separate worker writes them from the
+  brief and rubric only (it never sees the submission, so the tests are not fitted to
+  it). They are then frozen for later attempts and revealed with the final grade.
+- Setting "Protect solutions and hidden tests", **on** by default: they are stored in
+  a file the agents' file tools refuse to read and that is excluded from backup
+  ([ADR-0008](0008-homework-submission-storage.md)). Off stores them as normal,
+  backed-up plugin files.
+- Limit, stated plainly: the agents' read-only file tools default to the whole home
+  folder and only refuse credential-style paths
+  ([`docs/architecture.md`](../architecture.md#file-access-and-external-services),
+  [`src/agent/tools/fs-shared.ts`](../../src/agent/tools/fs-shared.ts)), and the
+  learner has a shell in the container. "Protected" means **not reachable through the
+  app or its agents**, not impossible with a shell. Roland accepted this.
+
+### Discussing a grade
+
+The learner can open a **grade discussion** as often as they like. It is mainly a
+conversation about *why* each criterion got its score, in the assignment's managed
+agent conversation ([ADR-0003](0003-homework-data-model.md)). If the grader agrees it
+misjudged something, it can change the grade; the old score, the new score and the
+reason are logged on the grade.
+
+## Consequences
+
+- Grades carry the model id and prompt version, the rubric is frozen at acceptance, and
+  tests and the solution are frozen at the first grading: re-grading is reproducible.
+- "Protected" storage needs the agents' sensitive-path guard to cover a homework file.
+  The guard refuses `credentials.json` by name today
+  ([`docs/plugin-authoring.md`](../plugin-authoring.md#backend-and-data)); open question 2.
+- Every grade discussion is a model call on the Strong slot; the cost is shown before sending.
 
 ## Open questions
 
-1. Is the rubric visible before you start (recommended), or hidden until grading?
-2. Grade scale: points out of 100, letter grades, or pass / merit / distinction?
-3. Re-submission policy: how many, and does the best or the latest count?
-4. Hidden tests: allowed, or should every test be visible with the brief?
-5. Should you be able to dispute a grade (the agent re-reads with your argument)?
-6. Model slot for grading: Strong (recommended) or Cheap?
+1. Grade twice and flag disagreements (C4): off by default, with a per-assignment switch? Recommended: yes.
+2. Protected storage: (a) propose upstream that the guard also refuse a plugin-declared "protected" folder, or (b) reuse the credentials naming convention as a stopgap. Recommended: (a), with (b) only until it lands.

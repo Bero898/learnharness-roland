@@ -1,6 +1,6 @@
 # 0006. Running submitted code safely
 
-- Status: Proposed (direction chosen: separate runner container, Roland, 2026-12-21; details open)
+- Status: Proposed (direction, languages, network and limits chosen by Roland, 2026-12-21; three questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0005 grading](0005-homework-grading.md), [0007 documents](0007-homework-document-deliverables.md), [0008 storage](0008-homework-submission-storage.md)
@@ -90,17 +90,26 @@ deliverables are graded by reading only (no execution), and the UI says so.
 - Good, because it gives the strongest isolation between jobs.
 - Bad, because it requires Docker API access from somewhere, which is high risk even through a proxy, and it is slow to start.
 
-## Recommendation
+## Decision outcome (so far)
 
-Option 1 to start, with a **Dockerfile per toolchain layer** so it can split into option 2
-later. Languages in v1: Python, C/C++ (already in `node:bookworm`'s toolchain), plus
-whichever of Rust, Java and R you choose (open question 1).
+Direction: a **separate, locked-down runner container** (Roland, 2026-12-21).
+Recommended shape: option 1, a single sidecar, built from **one Dockerfile layer per
+toolchain** so it can split into option 2 later. Roland's answers on 2026-12-21:
+
+- **Languages in v1: Python and C** (C's compiler is already in `node:bookworm`'s
+  toolchain). Rust (about 1 GB), Java (about 300 MB) and R (about 200 MB plus
+  packages) are **separate image layers the learner turns on** when needed (the switch, for example a
+  build argument, is decided in the separate sandbox change).
+- **No network** for submitted code or tests. Libraries are preinstalled in the image.
+- **Limits:** 60 s wall time, 1 GiB memory, 1 CPU per job by default, **editable in the
+  homework settings** (capped by the container's own limits).
+- **Grading model** and the rest of grading are in [ADR-0005](0005-homework-grading.md).
 
 ## Open questions
 
-1. Which languages must work in v1? Each adds image size (Rust about 1 GB, a JDK about 300 MB, R about 200 MB plus packages).
-2. Should graders ever have network access (for example `pip install` from a requirements file), or must all libraries be pre-installed in the image? Recommended: no network; a curated set of libraries in the image.
-3. Default limits: 60 s, 1 GiB, 1 CPU per job. Acceptable?
+1. ~~Languages in v1~~ (answered: Python and C; others as opt-in layers).
+2. ~~Network~~ (answered: none).
+3. ~~Default limits~~ (answered: 60 s, 1 GiB, 1 CPU, editable).
 4. Should the runner also compile Typst and LaTeX ([0007](0007-homework-document-deliverables.md))? Recommended: yes, since LaTeX can run arbitrary programs if shell-escape is enabled.
 5. Should coding-questions eventually use the same runner (a separate, upstream-facing proposal)?
 6. Is gVisor wanted if your Docker setup supports it?

@@ -1,6 +1,6 @@
 # 0004. When homework is assigned, and harness-free mode
 
-- Status: Proposed (A1 and B3 chosen by Roland, 2026-12-21; detail questions open)
+- Status: Proposed (trigger, enforcement and trigger details chosen by Roland; three questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0005 grading](0005-homework-grading.md), [homework vision](../homework-vision.md)
@@ -36,7 +36,7 @@ plugin-owned managed agent for the assignment's own conversation
 - Homework is a large time commitment; Roland must stay in control of his time.
 - The agent knows when material is solid (practice evidence).
 - Harness-free must be real, but nobody should be stuck for days on a misunderstood brief.
-- Grading must reflect how much help was used.
+- Grading must reflect how much help was used (dropped: Roland chose the honour system, B3).
 
 ## Considered options
 
@@ -84,17 +84,64 @@ plugin-owned managed agent for the assignment's own conversation
 - Good, because there is nothing to build.
 - Bad, because it gives no signal in grading, and the default harness is very helpful.
 
-## Recommendation
+## Decision outcome (so far)
 
-Trigger **A1** was chosen by Roland on 2026-12-21: the agent proposes, the learner accepts, and the learner can also request. For enforcement, Roland chose **B3, the honour system**, on 2026-12-21: there is no enforcement. The assignment states "work without help", and normal sessions can still help if asked. B1 had been recommended.
+Trigger **A1**, chosen by Roland on 2026-12-21: the agent proposes, the learner
+accepts, and the learner can also request homework at any time. Enforcement **B3,
+the honour system**, chosen by Roland on 2026-12-21: there is no enforcement. The
+assignment states "work without help", and normal sessions can still help if asked.
+B1 had been recommended. Consequence: no hint log or hint deductions. The `hintLog`
+field and `policy.hints` are gone from [ADR-0003](0003-homework-data-model.md).
 
-Consequences: no hint log or hint deductions in v1. The `hintLog` field and `policy.hints` in [ADR-0003](0003-homework-data-model.md) are dropped unless revisited. The learner's covering note can optionally say what help was used.
+### Trigger details (Roland, 2026-12-21)
+
+The unit of progress is the **plan node**: each teaching session's plan is a
+Mermaid DAG written by `plan_init`, and a node's status (current, visited,
+upcoming) is derived from the node-tagged `quiz`/`explain` calls, not from grades
+([`src/agent/tools/plan.ts`](../../src/agent/tools/plan.ts),
+`derivePlanStatuses` in [`src/core/contracts/plan.ts`](../../src/core/contracts/plan.ts);
+[`docs/teaching-methodology.md`](../teaching-methodology.md) "plan nodes").
+A node counts as **finished** once it is visited and no longer current.
+
+- **Who proposes.** Both the teacher and the practice agent get `propose_homework`.
+  The learner can always request homework, and can say what size, difficulty or
+  focus they want.
+- **Counter.** Per **session** (Roland chose per session over per folder or global).
+  It counts plan nodes finished since that session's last homework. Node slugs are
+  permanent across `plan_init` rewrites, so the count survives a re-plan; nodes
+  dropped by a rewrite stop counting.
+- **Threshold.** A plugin setting, "Propose homework after at least N finished plan
+  nodes" (proposed default N = 3). Once N is reached the agent proposes at a natural
+  break, so a group can hold fewer or more nodes when nodes are short or long.
+  Roland's example for a C session: *variables, operations, conditionals* |
+  *loops, binary operations, order of operations* | *pointers, structs*.
+- **Coverage.** The homework recaps **every node finished since the last homework**
+  in that session; the covered node ids are stored on the assignment.
+- **Practice agent.** Uses the same per-session counter; no separate setting.
+- **Final project.** When every node of a session's plan is visited, the agent
+  offers a final project covering the whole plan. Setting "Offer a final project
+  when a plan is finished", **on** by default; each offer can be declined.
+- **Difficulty sets the size.** One difficulty choice (easy, medium, hard), with a
+  default in settings and an override when requesting or accepting. The agent sizes
+  the work from it and states a time estimate in each proposal. A final project is
+  larger by nature.
+- **No limit on open assignments.** Several can be open at once; the **Homework page**
+  lists them all with status, attempts and grade
+  ([`registerView`](../plugin-authoring.md), see [ADR-0003](0003-homework-data-model.md)).
+- **Due dates.** None by default; the learner can add one to any assignment.
+
+Implementation note: the plugin reads the session record through
+`ctx.learning.getSession(id)` and derives statuses itself, because
+`derivePlanStatuses` is not part of the published plugin API
+([`docs/plugin-api/contracts-plan.md`](../plugin-api/contracts-plan.md) documents
+`PlanTree` only). Exporting it is a small upstream proposal.
 
 ## Open questions
 
-1. Which stages may propose homework: practice only, or the teacher at the end of a plan too?
-2. Minimum readiness signal before proposing (for example N concluded practice problems on the targets)?
-3. Should there be at most one open assignment at a time?
-4. During an open assignment, may teaching and practice sessions on the **same** targets continue?
+1. ~~Which stages may propose homework?~~ Teacher and practice agent; learner can request (answered).
+2. ~~Minimum readiness signal?~~ At least N finished plan nodes per session, N in settings (answered).
+3. ~~At most one open assignment?~~ No limit; a Homework page tracks them (answered).
+4. During an open assignment, may teaching and practice sessions on the **same** plan nodes continue? Under the honour system the recommendation is yes.
 5. ~~Hint deduction~~ (moot under the honour system).
-6. Should the submission form ask "Did you use help? What kind?" as an optional self-report shown to the grader?
+6. Should the submission form ask "Did you use help? What kind?" as an optional self-report shown to the grader? Recommended: yes, optional, never deducted.
+7. Default threshold: is N = 3 right?
