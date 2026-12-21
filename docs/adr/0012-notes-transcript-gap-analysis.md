@@ -1,0 +1,98 @@
+# 0012. Comparing notes with the transcript
+
+- Status: Proposed
+- Date: 2026-12-21
+- Deciders: Roland
+- Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
+
+## Context and problem statement
+
+With notes and a transcript for the same lecture, the agent should show:
+what Roland **missed**, what he **noticed and found most interesting**, and
+how to **cover the gaps**. How does the comparison run, what does it cost,
+what does the output look like, and where do the results go?
+
+Relevant machinery:
+
+- **Plugin inference** ([`docs/plugin-authoring.md`](../plugin-authoring.md#inference-and-persistent-work)):
+  `ctx.inference.complete` for one-off calls; `ctx.workers` for background tasks with a
+  validated JSON `resultSchema`, sharing the global worker admission pool
+  (`agent.workerRequestConcurrency`, default 8). Usage is logged in the plugin's
+  `data/usage.jsonl`.
+- **Model slots** Strong, Cheap and Vision ([`docs/architecture.md`](../architecture.md#host-and-providers)).
+  Flashcards generation uses the Cheap slot with about 4,000-token chunks
+  ([`flashcards-implementation-plan.md`](../flashcards-implementation-plan.md)).
+- **Agent contributions**: `registerInstructions` and `registerTools` add tools to the
+  prober, teacher and practice agents ([`docs/plugin-authoring.md`](../plugin-authoring.md#existing-agents-and-content-renderers)).
+  This is how a teacher session could read a lecture's gap report.
+- **Knowledge graph**: built only by extraction from teacher prose or imported notes
+  (`POST /api/graph/import`, Graph → Extract files). Plugins have no graph-write API.
+- **Flashcards** generate cards from graph propositions only.
+
+Rough size: a 50 to 80 minute lecture is about 7,000 to 12,000 spoken words,
+roughly 10,000 to 16,000 tokens. Notes are usually much shorter.
+
+## Decision drivers
+
+- Cost per lecture (Claude Code CLI or API key).
+- Accuracy: avoid "you missed X" when X is in the notes under other words.
+- Useful output: actionable, linked to video times.
+- Fit with the teaching theory: the result should feed teaching (which owns logistics)
+  rather than hand Roland a to-do list ([`teaching-methodology.md`](../teaching-methodology.md) §7a).
+
+## Considered options
+
+### Comparison method
+
+1. **Single call**: whole transcript and notes in one Cheap-slot call, JSON result.
+2. **Time-window chunks**: split the transcript into about 10-minute windows (or about 4,000 tokens); for each window, send the window plus the notes (or only the notes anchored to that window's timestamps); merge the results.
+3. **Two-pass**: first extract a topic outline from the transcript (cached once per transcript), then compare the outline with the notes.
+
+### Output
+
+- `missed`: topics in the lecture, absent from the notes, with time ranges and a short quote.
+- `captured`: topics in both, with a note excerpt.
+- `emphasis`: what the notes dwell on, or mark as interesting, compared to lecture time spent.
+- `errors`: statements in the notes that contradict the lecture.
+- `followUps`: questions to ask or practise.
+
+### Where results go
+
+a. Stored with the lecture only (a report in the lecture view).
+b. **Offered to a teaching session**: "Teach me what I missed" starts a session with the missed topics as the goal, via a teacher tool that reads the report.
+c. **Graph**: the learner explicitly imports notes and/or transcript through the existing Graph → Extract files flow.
+d. **Flashcards**: indirectly, once the material is in the graph.
+
+## Pros and cons of the options
+
+### 1. Single call
+
+- Good, because it is simplest, has the best global view, and makes one cheap call per lecture.
+- Bad, because a long lecture with long notes may exceed the Cheap model's comfortable context, and quality drops for detail.
+
+### 2. Time-window chunks
+
+- Good, because it is bounded per call and gives precise time ranges.
+- Bad, because a topic split across windows can be reported twice, so it needs a merge step.
+- Bad, because notes without timestamps must be sent whole with every window, which multiplies cost.
+
+### 3. Two-pass outline
+
+- Good, because the transcript outline is computed once and reused (re-analysis after editing notes is cheap).
+- Good, because the outline doubles as a lecture table of contents in the view.
+- Bad, because it is two steps, and the outline loses fine detail.
+
+## Recommendation
+
+- Method **3**, with outline chunks done as in 2 for long transcripts. Use the Cheap slot by default, configurable, as a `ctx.workers` task with a strict result schema. Run only on demand (button), never automatically.
+- Show the estimated input tokens before running.
+- Results: **a + b** in v1. For **c**, add a one-click "Send notes to graph" that hands off to the existing Extract files flow (no new host API). **d** follows from c.
+
+## Open questions
+
+1. Which output sections do you want (missed, captured, emphasis, errors, follow-ups), and in what order?
+2. Should "interesting to me" come only from the notes (what you wrote at length or marked), or do you want an explicit marker in the editor (for example a ⭐ or `!!`)?
+3. Should the transcript go into the knowledge graph, or only your notes? The graph records objective propositions from teacher prose or imports; a full transcript adds a lot of material you may not have learned.
+4. Should a gap report automatically suggest a teaching session, or only when you ask?
+5. Default model slot for the comparison: Cheap or Strong?
+6. Should there be a cost cap (for example refuse above N input tokens without confirmation)?

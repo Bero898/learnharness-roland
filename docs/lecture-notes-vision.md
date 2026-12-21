@@ -1,0 +1,90 @@
+# Lecture notes: product vision
+
+**Status:** Planning only. No implementation is authorized. Decisions are recorded as
+ADRs in [`docs/adr/`](adr/README.md); most are **Proposed**. Decided so far: a new
+`lecture-notes` **core plugin**, designed upstream-ready, not an extension of
+`session-notes`.
+
+## Why this belongs in LearnHarness
+
+Learners supplement LearnHarness with video lectures, such as MIT OpenCourseWare and
+Stanford courses on YouTube. A lecture covers a lot of ground quickly; notes capture
+what the learner noticed, in their own words. Comparing the two shows three useful things:
+
+- what was **missed**: topics in the lecture, absent from the notes;
+- what the learner **found most interesting**: what the notes dwell on;
+- **what to do next**: questions and a short teaching session to cover the gaps.
+
+This is the theory's "system owns the logistics" (§7a, [teaching theory](teaching-methodology.md))
+applied to self-study from video. The learner watches and writes; the system works out what
+fell through the cracks, and the teacher can pick it up with the normal one-step-at-a-time method.
+
+## The central model: course, lecture, notes, transcript
+
+> Course (optional) → Lecture (video link, source) → My notes (Markdown, timestamped) + Transcript(s) → Gap reports
+
+Details in [ADR-0009](adr/0009-lecture-notes-data-model.md). A lecture can be watched
+over several sittings and discussed in several teaching sessions; it links to those
+sessions by id.
+
+## Taking notes
+
+Proposed ([ADR-0010](adr/0010-lecture-notes-ux.md)): a lecture page with an embedded
+player (YouTube's official IFrame API, privacy-enhanced mode) beside a Markdown editor
+derived from Session Notes ([`plugins/session-notes/`](../plugins/session-notes/README.md)).
+A hotkey inserts the current video time as a timestamp, which later aligns notes with the
+transcript. Notes made elsewhere can be imported: Markdown and text, PDF, and later
+photos of handwritten notes (read by the vision model, then reviewed by the learner) and DOCX.
+
+## Transcripts, without breaking anyone's terms
+
+Proposed ([ADR-0011](adr/0011-transcript-acquisition.md)):
+
+1. Upload a transcript (SRT, VTT, text, PDF), or paste one.
+2. Fetch the official transcript from MIT OCW, which publishes SRT and PDF transcripts
+   under CC BY-NC-SA 4.0.
+3. Optionally, transcribe audio the learner legitimately has, using the local Parakeet model.
+
+YouTube captions are **not** fetched: the official API allows caption download only to
+users who can edit the video, and scraping is forbidden by YouTube's Terms of Service.
+That is a decision for the human, presented in ADR-0011.
+
+## The gap analysis
+
+On request, a background task outlines the transcript (once) and compares the outline
+with the notes, producing missed topics with time ranges, captured topics, emphasis,
+possible errors in the notes, and follow-up questions
+([ADR-0012](adr/0012-notes-transcript-gap-analysis.md)). The token estimate is shown before it runs.
+From the report, **"Teach me what I missed"** starts an ordinary teaching session whose
+goal is the missed material. Notes can be sent to the knowledge graph through the
+existing Graph → Extract files flow, and flashcards follow from the graph as usual.
+
+## Keep knowledge, evidence and third-party content separate
+
+- Notes are the learner's own words. When imported into the graph, they become an ordinary notes source.
+- Transcripts are third-party content kept for personal study, with their attribution. By default they are not graph sources (open question in ADR-0012).
+- Gap reports are learner evidence, stored with the lecture.
+
+## Privacy and backup
+
+Notes, normalized transcripts and reports are small text and are backed up. Original
+imports, audio and video, and the Parakeet model are large or re-obtainable and should
+be excluded from backup ([ADR-0013](adr/0013-lecture-notes-privacy-and-backup.md)). The
+gap analysis sends notes and transcript text to the configured model provider.
+
+## What this first version should make possible
+
+- Create a course and lectures with video links.
+- Take timestamped notes beside the video, or import them.
+- Upload or paste a transcript, or fetch it from OCW.
+- Run a gap analysis and start a teaching session on what was missed.
+
+## Out of scope for v1
+
+- Any YouTube caption or audio download.
+- Automatic analysis without a button press.
+- Sharing notes or transcripts with anyone.
+
+## Implementation notes
+
+See the [implementation plan](lecture-notes-implementation-plan.md).
