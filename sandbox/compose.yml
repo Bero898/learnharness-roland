@@ -1,0 +1,62 @@
+# Two containers, one image:
+#   app  - runs LearnHarness. Has NO GitHub token. Sees only its own volumes.
+#   sync - commits your learning data to your private GitHub repo. Has the
+#          token, but never runs any npm package code.
+# Nothing on your computer is mounted into either container.
+
+name: learnharness
+
+x-hardening: &hardening
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *hardening
+    build: .
+    image: learnharness-sandbox:latest
+    command: ["app-entrypoint"]
+    environment:
+      FORK_URL: https://github.com/${GITHUB_USER:?set GITHUB_USER in .env}/${FORK_REPO:-learnharness}.git
+      UPSTREAM_URL: https://github.com/amosblomqvist/learnharness.git
+      LH_DATA_DIR: /work/data
+      LH_AUTH_FILE: /work/secrets/auth.json
+      LH_PORT: ${LH_PORT:-3000}
+    ports:
+      # Only your own computer can open it (the app has no login screen).
+      - "127.0.0.1:${LH_PORT:-3000}:3000"
+    volumes:
+      - code:/work/code
+      - data:/work/data
+      - secrets:/work/secrets
+      - apphome:/home/node
+    mem_limit: ${LH_MEMORY:-6g}
+    shm_size: 1gb        # Chromium crashes with Docker's 64 MB default
+    pids_limit: 2048     # Chromium uses many threads
+    # sync starts first (restores your data) and stops last (final push).
+    depends_on: [sync]
+
+  sync:
+    <<: *hardening
+    image: learnharness-sandbox:latest
+    command: ["lh-sync", "loop"]
+    env_file: .env
+    environment:
+      GIT_DIR: /gitdir/data.git
+      GIT_WORK_TREE: /work/data
+    volumes:
+      - data:/work/data
+      - gitdir:/gitdir
+      - synchome:/home/node
+    # Gives the final sync time to push when you run "docker compose stop".
+    stop_grace_period: 60s
+
+volumes:
+  code:      # the app's source code (clone of your fork) + node_modules
+  data:      # your learning data (chats, knowledge graph, settings)
+  secrets:   # API keys you enter in the app (never pushed anywhere)
+  apphome:   # app user's home: npm cache, optional Claude Code login
+  gitdir:    # git history for the data repo (only the sync container sees it)
+  synchome:  # sync user's home: git config

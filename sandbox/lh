@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# LearnHarness sandbox helper. Run it from anywhere: ./lh <command>
+# It is a bash script, so it behaves the same whether your terminal is zsh or bash.
+# It never prints the contents of .env.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+IMAGE=learnharness-sandbox:latest
+dc() { docker compose "$@"; }
+say() { printf '%s\n' "$*"; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+Usage: ./lh <command>
+
+  setup        Ask for your GitHub username and token, write .env (token is hidden)
+  token        Replace just the token (e.g. after revoking or renewing it)
+  check        Check Docker and .env without printing any secret
+  start        Check, build, restore your data if needed, start, then verify
+  stop         Stop (the sync container pushes one last time)
+  status       Show what is running and confirm it is the image you just built
+  sync         Push your learning data to GitHub now
+  logs [app|sync]   Follow logs (default: app)
+  update       Pull your fork's latest code into the sandbox and restart
+  rebuild      Rebuild the image and recreate containers (data is kept)
+  claude       Install Claude Code inside the sandbox (if needed) and open it to sign in
+  materials FILE...  Copy study files (e.g. course briefs) into the app, under
+               /work/data/materials/ (backed up to your data repo with everything else)
+  shell [app|sync]  Open a shell inside a container (as the normal user, not root)
+EOF
+}
+
+# --- .env handling ---------------------------------------------------------
+
+set_env_line() { # key value  (writes without ever echoing the value)
+  local key=$1 val=$2 tmp
+  [ -f .env ] || : > .env
+  chmod 600 .env
+  tmp=$(mktemp .env.XXXXXX)
+  grep -v "^${key}=" .env > "$tmp" || true
+  printf '%s=%s\n' "$key" "$val" >> "$tmp"
+  mv "$tmp" .env
+  chmod 600 .env
+}
+
+read_token() {
+  local t
+  # bash's read, so "-s" (hidden) and "-p" work even if your terminal is zsh.
+  read -rs -p "Paste your GitHub token (input hidden), then Enter: " t; echo
+  t=$(printf '%s' "$t" | tr -d '[:space:]')
+  case "$t" in
+    github_pat_*|ghp_*) ;;
+    "") die "no token entered" ;;
+    *) die "that doesn't look like a GitHub token (should start with github_pat_)" ;;
+  esac
+  set_env_line GITHUB_TOKEN "$t"
+  say "Token saved to .env (permissions 600). It was not shown or stored in shell history."
+}
+
+cmd_setup() {
+  local u
+  read -r -p "Your GitHub username: " u
+  u=$(printf '%s' "$u" | tr -d '[:space:]')
+  [ -n "$u" ] || die "no username entered"
+  set_env_line GITHUB_USER "$u"
+  local f
+  read -r -p "Name of your fork on GitHub [learnharness]: " f
+  f=$(printf '%s' "${f:-learnharness}" | tr -d '[:space:]')
+  set_env_line FORK_REPO "$f"
+  grep -q '^DATA_REPO=' .env 2>/dev/null || set_env_line DATA_REPO learnharness-data
+  read_token
+  cmd_check
+}
+
+cmd_check() {
+  local ok=1 n=0 line key
+  command -v docker >/dev/null || die "Docker is not installed"
+  docker info >/dev/null 2>&1 || die "Docker is installed but not running (start Docker Desktop / the docker service)"
+  docker compose version >/dev/null 2>&1 || die "'docker compose' is missing; update Docker"
+  [ -f .env ] || die "no .env yet: run ./lh setup"
+
+  # Every non-comment line must be KEY=value. Report line numbers only, never content,
+  # because Docker Compose prints bad lines in full (that's how a token leaks).
+  while IFS= read -r line || [ -n "$line" ]; do
+    n=$((n+1))
+    case "$line" in ''|'#'*) continue ;; esac
+    if ! printf '%s' "$line" | grep -Eq '^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*$'; then
+      say "  .env line $n is not in KEY=value form (no spaces, no quotes, no 'echo')."; ok=0
+    fi
+  done < .env
+
+  for key in GITHUB_USER GITHUB_TOKEN; do
+    if ! grep -Eq "^${key}=.+" .env; then say "  $key is missing"; ok=0; fi
+  done
+  if grep -Eq '^GITHUB_USER=your-github-username$' .env; then say "  GITHUB_USER is still the placeholder"; ok=0; fi
+  if ! grep -Eq '^GITHUB_TOKEN=(github_pat_|ghp_)' .env; then say "  GITHUB_TOKEN doesn't look like a GitHub token"; ok=0; fi
+
+  [ "$ok" = 1 ] || die ".env needs fixing. Easiest: ./lh setup  (don't paste this file or Compose errors about it anywhere)"
+  say "Docker and .env look good."
+}
+
+# --- lifecycle -------------------------------------------------------------
+
+cmd_status() {
+  local cid running built
+  dc ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
+  built=$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)
+  for svc in sync app; do
+    cid=$(dc ps -q "$svc" 2>/dev/null || true)
+    if [ -z "$cid" ]; then say "! $svc is not running"; continue; fi
+    running=$(docker inspect -f '{{.Image}}' "$cid")
+    if [ "$running" = "$built" ]; then say "ok: $svc runs the current $IMAGE"
+    else say "! $svc runs an OLD image. Run: ./lh rebuild"; fi
+  done
+}
+
+cmd_start() {
+  cmd_check
+  dc build
+  say "Connecting your data folder to GitHub (restores existing data on a new machine) ..."
+  dc run --rm --no-deps sync lh-sync ensure
+  dc up -d
+  sleep 3
+  cmd_status
+  say "First start installs packages and takes a few minutes: ./lh logs"
+  local port
+  port=$(grep -E '^LH_PORT=' .env | cut -d= -f2 || true)
+  say "Then open http://localhost:${port:-3000}"
+}
+
+cmd_rebuild() {
+  cmd_check
+  dc build
+  dc up -d --force-recreate
+  sleep 3
+  cmd_status
+}
+
+cmd_claude() {
+  dc exec app bash -c 'command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash'
+  say "Starting Claude Code inside the sandbox. Sign in, then type /exit."
+  dc exec -it app claude
+  say "Now enable it in LearnHarness: Settings -> Providers -> External CLI -> Claude Code."
+}
+
+cmd_materials() {
+  [ $# -gt 0 ] || die "usage: ./lh materials FILE...   (e.g. ./lh materials ~/study/*.md)"
+  local f name
+  # Written through the app container as its normal user, so nothing ends up root-owned
+  # (docker cp would create root-owned files).
+  dc exec -T app mkdir -p /work/data/materials
+  for f in "$@"; do
+    [ -f "$f" ] || { say "skip (not a file): $f"; continue; }
+    name=$(basename "$f")
+    dc exec -T app sh -c 'cat > "/work/data/materials/$1"' _ "$name" < "$f"
+    say "copied: /work/data/materials/$name"
+  done
+  say "In a session, paste the path of the course brief you're working on."
+}
+
+case "${1:-help}" in
+  setup)   cmd_setup ;;
+  token)   read_token ;;
+  check)   cmd_check ;;
+  start)   cmd_start ;;
+  stop)    dc stop ;;
+  status)  cmd_status ;;
+  sync)    dc exec sync lh-sync now ;;
+  logs)    dc logs -f --tail 100 "${2:-app}" ;;
+  update)  dc exec app update-app && dc restart app ;;
+  rebuild) cmd_rebuild ;;
+  claude)  cmd_claude ;;
+  shell)   dc exec -it "${2:-app}" bash ;;
+  materials) shift; cmd_materials "$@" ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac
