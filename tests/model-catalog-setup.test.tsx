@@ -9,11 +9,11 @@ import { SetupDialog } from "../components/setup-dialog.tsx";
 import { InteractionLayersProvider } from "../components/interaction-layers.tsx";
 import { AgentSection } from "../components/settings/agent-section.tsx";
 import { providerKeyLabel, classifyKeys } from "../components/settings/keys-section.tsx";
-import { useModelCatalog } from "../components/model-catalog.ts";
+import { checkAntigravityStatus, refreshRemoteModelCatalog, useModelCatalog } from "../components/model-catalog.ts";
 import { notifySettingsSaved } from "../components/settings-signal.ts";
-import { useModelSetup, savedSlotsConfigured, selectedModelUnavailable, openModelPicker } from "../components/setup-cta.tsx";
+import { useModelSetup, savedSlotsConfigured, selectedModelUnavailable, strongKeyless, openModelPicker } from "../components/setup-cta.tsx";
 import { StatsBar } from "../components/stats-bar.tsx";
-import type { ModelCatalogEntry, ModelCatalogHttpResponse, ModelsSettings } from "../src/core/index.ts";
+import { CLAUDE_CODE_MINIMUM_VERSION, CLAUDE_CODE_PROVIDER, type ModelCatalogEntry, type ModelCatalogHttpResponse, type ModelsSettings } from "../src/core/index.ts";
 
 const dom = parseHTML("<html><body></body></html>");
 Object.assign(globalThis, {
@@ -27,6 +27,7 @@ const originalFetch = globalThis.fetch;
 let root: Root | undefined;
 let host: HTMLDivElement | undefined;
 let requests: ReturnType<typeof deferred<Response>>[] = [];
+let antigravityRequests: ReturnType<typeof deferred<Response>>[] = [];
 let writes: ModelsSettings[] = [];
 let snapshot: ReturnType<typeof useModelCatalog>;
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { resolve, promise }; }
@@ -44,10 +45,11 @@ function catalog(connected = true): ModelCatalogHttpResponse {
 function Reader() { snapshot = useModelCatalog(); return null; }
 function setup(onClose = () => {}, onDone = (_models: ModelsSettings) => {}) { return <SetupDialog open onClose={onClose} onDone={onDone} />; }
 function installFetch() {
-	requests = []; writes = [];
+	requests = []; antigravityRequests = []; writes = [];
 	globalThis.fetch = async (input, init) => {
 		const path = String(input);
 		if (path === "/api/models") { const request = deferred<Response>(); requests.push(request); return request.promise; }
+		if (path === "/api/antigravity?refresh=cached" || path === "/api/antigravity") { const request = deferred<Response>(); antigravityRequests.push(request); return request.promise; }
 		if (path === "/api/settings/models") { writes.push(JSON.parse(String(init?.body))); return Response.json({ settings: { models: writes.at(-1) } }); }
 		if (path === "/api/keys") return Response.json({ providers: [provider], keys: [] });
 		if (path === "/api/settings/prompts") return Response.json({ prober: [], teacher: [], practice: [] });
@@ -82,6 +84,52 @@ test("cold setup is loading, not keyless; failure/Retry does not invent a key st
 	await answer(1, empty); assert.ok(element("setup-stage-keys"));
 });
 
+test("cold Antigravity discovery hydrates independently, coalesces status readers, and refreshes the shared picker once", async () => {
+	installFetch(); await render(<Reader />);
+	const cold = { ...catalog(), antigravityDiscoveryNeeded: true as const };
+	await answer(0, cold);
+	assert.deepEqual(snapshot.catalog?.models, cold.models, "other providers remain usable while native discovery is pending");
+	assert.equal(antigravityRequests.length, 1);
+	const pinned = { ...cold, slots: { ...cold.slots, strong: { model: { provider: "antigravity", id: "native-fixture" } } } };
+	assert.equal(selectedModelUnavailable(pinned, "antigravity:native-fixture"), false, "pending metadata is not a disconnected saved model");
+	assert.equal(strongKeyless(pinned), false);
+	assert.equal(selectedModelUnavailable(pinned, "other:missing"), true);
+	const status = checkAntigravityStatus();
+	await act(async () => snapshot.refresh());
+	await answer(1, cold);
+	assert.equal(antigravityRequests.length, 1, "concurrent status readers share one probe");
+	await act(async () => antigravityRequests[0]!.resolve(Response.json({ state: "meets-minimum", version: "1.5.28", minimumVersion: "1.5.28", modelCount: 1 })));
+	assert.equal((await status).modelCount, 1);
+	assert.equal(requests.length, 3);
+	const next = { ...cold, models: [...cold.models, { ...a, id: "native-fixture", provider: "antigravity", cost: null }] };
+	await answer(2, next);
+	assert.ok(snapshot.catalog?.models.some(model => model.provider === "antigravity"));
+	assert.equal(snapshot.catalog?.antigravityDiscoveryNeeded, undefined);
+	assert.equal(antigravityRequests.length, 1, "the hydration follow-up cannot initiate another probe even if the server still needs discovery");
+});
+
+test("explicit remote refresh publishes a cold catalog and hydrates Antigravity without waiting", async () => {
+	installFetch(); await warm();
+	const cold = { ...catalog(), antigravityDiscoveryNeeded: true as const };
+	const priorFetch = globalThis.fetch;
+	globalThis.fetch = async (input, init) => String(input) === "/api/models" && init?.method === "POST"
+		? Response.json({ outcome: "no-providers", catalog: cold }) : priorFetch(input, init);
+	await act(async () => { assert.equal(await refreshRemoteModelCatalog(), "no-providers"); });
+	assert.equal(snapshot.catalog?.antigravityDiscoveryNeeded, true);
+	assert.deepEqual(snapshot.catalog?.models, cold.models, "other providers remain available");
+	assert.equal(requests.length, 1, "the shared picker does not re-read until native status settles");
+	assert.equal(antigravityRequests.length, 1, "the accepted POST starts native hydration");
+	const status = checkAntigravityStatus();
+	assert.equal(antigravityRequests.length, 1, "a concurrent status reader joins the POST's hydration");
+	await act(async () => antigravityRequests[0]!.resolve(Response.json({ state: "meets-minimum", version: "1.5.28", minimumVersion: "1.5.28", modelCount: 1 })));
+	assert.equal((await status).modelCount, 1);
+	assert.equal(requests.length, 2);
+	await answer(1, { ...cold, models: [...cold.models, { ...a, id: "native-fixture", provider: "antigravity", cost: null }] });
+	assert.ok(snapshot.catalog?.models.some(model => model.provider === "antigravity"));
+	assert.equal(snapshot.catalog?.antigravityDiscoveryNeeded, undefined);
+	assert.equal(antigravityRequests.length, 1, "the follow-up cannot start a second probe");
+});
+
 test("a connected ChatGPT account can report a discovery error and recover on Retry", async () => {
 	installFetch(); await render(setup());
 	const failed = catalog(false);
@@ -97,8 +145,11 @@ test("a connected ChatGPT account can report a discovery error and recover on Re
 	recovered.providers = [{ id: "chatgpt", envVar: "", keyPresent: true }];
 	recovered.slots = failed.slots;
 	await answer(1, recovered);
-	assert.ok(element("setup-stage-pickers"));
+	assert.equal(element("setup-next").textContent, "Next");
 	assert.equal(document.querySelector('[data-testid="setup-catalog-error"]'), null);
+	assert.equal(document.querySelector('[data-testid="setup-stage-pickers"]'), null);
+	await click("setup-next");
+	assert.ok(element("setup-stage-pickers"));
 });
 
 test("cached setup is immediately usable; fresh metadata/untouched slots update without wiping model or thinking edits; failed refresh still allows exact-ID Save", async () => {
@@ -128,10 +179,14 @@ test("cached setup is immediately usable; fresh metadata/untouched slots update 
 	});
 });
 
-test("zero providers always means exclusive connection stage; reconnect with all saved slots only closes, even if every selection remains unavailable", async () => {
+test("reconnect with saved slots requires Done even if every saved selection remains unavailable", async () => {
 	installFetch(); await warm();
 	let closed = 0, completed = 0;
-	await render(<><Reader />{setup(() => { closed++; }, () => { completed++; })}</>); await answer(1, catalog());
+	function Dialog() {
+		const [open, setOpen] = React.useState(true);
+		return open && setup(() => { closed++; setOpen(false); }, () => { completed++; });
+	}
+	await render(<><Reader /><Dialog /></>); await answer(1, catalog());
 	await click("setup-trigger-strong");
 	await act(async () => notifySettingsSaved("keys"));
 	assert.ok(element("setup-stage-loading"));
@@ -139,13 +194,88 @@ test("zero providers always means exclusive connection stage; reconnect with all
 	await answer(2, catalog(false));
 	assert.ok(element("setup-stage-keys"));
 	assert.equal(document.querySelector('[data-testid="setup-stage-pickers"]'), null);
-	assert.equal(document.querySelector('[data-testid="setup-add-provider"]'), null);
 	assert.equal(document.querySelector('[data-testid="setup-save"]'), null);
+	assert.equal(element("setup-next").textContent, "Done");
 	await act(async () => notifySettingsSaved("keys"));
 	const other = catalog(false); other.providers = [{ id: "other", envVar: "OTHER_KEY", keyPresent: true }];
 	await answer(3, other);
+	assert.equal(element("setup-next").hasAttribute("disabled"), true, "a connected provider still needs models");
+	await act(async () => notifySettingsSaved("keys"));
+	await answer(4, { ...other, models: [{ ...a, provider: "other" }] });
+	assert.equal(element("setup-next").hasAttribute("disabled"), false);
+	assert.equal(closed, 0);
+	assert.equal(document.querySelector('[data-testid="setup-stage-pickers"]'), null);
+	await click("setup-next");
 	assert.equal(closed, 1); assert.equal(completed, 0); assert.deepEqual(writes, []);
 	assert.equal(document.querySelector('[data-testid="setup-dialog"]'), null, "no intermediate picker frame after reconnect");
+});
+
+test("Claude Code aliases do not enable Next before the version check passes", async () => {
+	installFetch();
+	const priorFetch = globalThis.fetch;
+	const checks: ReturnType<typeof deferred<Response>>[] = [];
+	let enabled = false;
+	globalThis.fetch = async (input, init) => {
+		if (input === "/api/settings/claudeCode") {
+			enabled = JSON.parse(String(init?.body)).enabled;
+			return Response.json({ settings: { claudeCode: { enabled } } });
+		}
+		if (input === "/api/settings") return Response.json({ settings: { claudeCode: { enabled } } });
+		if (input === "/api/claude-code") {
+			const check = deferred<Response>(); checks.push(check); return check.promise;
+		}
+		return priorFetch(input, init);
+	};
+	await render(setup());
+	const disconnected = catalog(false); disconnected.slots = { strong: null, cheap: null, vision: null };
+	await answer(0, disconnected);
+	await click("toggle-claude-code");
+	await answer(1, { ...disconnected, models: [{ ...a, provider: CLAUDE_CODE_PROVIDER }],
+		providers: [{ id: CLAUDE_CODE_PROVIDER, envVar: "", keyPresent: true }] });
+	assert.equal(element("setup-next").hasAttribute("disabled"), true);
+	await act(async () => checks[0]!.resolve(Response.json({ state: "update-required", minimumVersion: CLAUDE_CODE_MINIMUM_VERSION, version: "1.0.0" })));
+	assert.match(element("claude-code-installation").textContent ?? "", /update required/);
+	assert.equal(element("setup-next").hasAttribute("disabled"), true);
+	await click("claude-code-check-again");
+	await act(async () => checks[1]!.resolve(Response.json({ state: "meets-minimum", minimumVersion: CLAUDE_CODE_MINIMUM_VERSION, version: CLAUDE_CODE_MINIMUM_VERSION })));
+	assert.equal(element("setup-next").hasAttribute("disabled"), false);
+	assert.ok(element("setup-stage-keys"));
+});
+
+test("Check again refreshes a missing Claude Code catalog once per successful check", async () => {
+	installFetch();
+	const priorFetch = globalThis.fetch;
+	const checks: ReturnType<typeof deferred<Response>>[] = [];
+	globalThis.fetch = async (input, init) => {
+		if (input === "/api/settings") return Response.json({ settings: { claudeCode: { enabled: true } } });
+		if (input === "/api/claude-code") {
+			const check = deferred<Response>(); checks.push(check); return check.promise;
+		}
+		return priorFetch(input, init);
+	};
+	const disconnected = catalog(false); disconnected.slots = { strong: null, cheap: null, vision: null };
+	await render(setup());
+	await answer(0, disconnected);
+	const notFound = { state: "not-found", minimumVersion: CLAUDE_CODE_MINIMUM_VERSION, version: null };
+	const installed = { state: "meets-minimum", minimumVersion: CLAUDE_CODE_MINIMUM_VERSION, version: CLAUDE_CODE_MINIMUM_VERSION };
+	await act(async () => checks[0]!.resolve(Response.json(notFound)));
+	assert.match(element("claude-code-installation").textContent ?? "", /Not found/);
+	assert.equal(element("setup-next").hasAttribute("disabled"), true);
+
+	await click("claude-code-check-again");
+	await act(async () => checks[1]!.resolve(Response.json(installed)));
+	assert.equal(requests.length, 2, "passing Check again must re-read the previously disconnected catalog");
+	await answer(1, disconnected);
+	assert.equal(requests.length, 2, "a still-disconnected result must not trigger a retry loop");
+	assert.equal(element("setup-next").hasAttribute("disabled"), true);
+
+	await click("claude-code-check-again");
+	await act(async () => checks[2]!.resolve(Response.json(installed)));
+	assert.equal(requests.length, 3, "a later explicit check can try again");
+	await answer(2, { ...disconnected, models: [{ ...a, provider: CLAUDE_CODE_PROVIDER }],
+		providers: [{ id: CLAUDE_CODE_PROVIDER, envVar: "", keyPresent: true }] });
+	assert.equal(element("setup-next").hasAttribute("disabled"), false);
+	assert.ok(element("setup-stage-keys"));
 });
 
 test("cold saved disconnected pins still enter the provider stage, without any model-selector frame", async () => {
@@ -183,6 +313,8 @@ for (const count of [0, 1, 2]) test(`connecting with ${count} saved slots only r
 	assert.ok(element("setup-stage-keys"));
 	const connected = { ...before, models: [{ ...b, provider: "other" }], providers: [{ id: "other", envVar: "OTHER_KEY", keyPresent: true }] };
 	await act(async () => notifySettingsSaved("keys")); await answer(2, connected);
+	assert.ok(element("setup-stage-keys"));
+	await click("setup-next");
 	assert.ok(element("setup-stage-pickers")); assert.equal(document.querySelector('[data-testid="setup-stage-keys"]'), null); assert.equal(closed, 0);
 	for (const slot of ["strong", "cheap", "vision"] as const) {
 		if (before.slots[slot]) continue;
@@ -204,6 +336,7 @@ test("a partial setup's model/thinking edits survive exclusive provider recovery
 	await act(async () => notifySettingsSaved("keys")); await answer(2, { ...before, models: [], providers: [] });
 	assert.ok(element("setup-stage-keys")); assert.equal(document.querySelector('[data-testid="setup-stage-pickers"]'), null);
 	await act(async () => notifySettingsSaved("keys")); await answer(3, before);
+	await click("setup-next");
 	assert.equal(element("setup-trigger-strong").textContent, "claude-opus-5-5▾");
 	assert.equal(element("setup-thinking-strong").textContent?.trim(), "medium▾");
 	await render(<Reader />); await render(<><Reader />{setup()}</>);
@@ -222,6 +355,43 @@ test("Agent opens with cached thinking metadata; refresh and disconnect never cl
 	await act(async () => notifySettingsSaved("keys")); await answer(2, catalog(false));
 	assert.equal(element("slot-thinking-strong").textContent, "low▾");
 	await click("thinking-option-xhigh"); assert.equal(changed?.strong?.thinkingLevel, "xhigh"); assert.equal(changed?.strong?.model?.id, a.id);
+});
+
+test("settings model menus end at the options and retain guidance for an empty catalog", async () => {
+	installFetch(); await warm();
+	await render(<><Reader /><AgentSection agent={undefined} models={undefined} graph={undefined} compaction={undefined} onSectionChange={() => true} onModelsChange={() => {}} onCompactionChange={() => true} /></>);
+	for (const slot of ["strong", "cheap", "vision"] as const) {
+		await click(`slot-model-${slot}`);
+		assert.ok(element("model-option-claude-opus-5-5"));
+		assert.ok(element(`slot-model-menu-${slot}`).lastElementChild === element("model-list"), "no trailing footer or divider");
+		await click(`slot-model-${slot}`);
+	}
+	await answer(1, catalog(false));
+	await click("slot-model-strong");
+	assert.match(element("slot-model-menu-strong").textContent ?? "", /No models — add a provider key in Providers/);
+});
+
+for (const chatId of [undefined, "fixture"] as const) test(`${chatId ? "session" : "new-session default"} menus end at the options and retain empty-catalog guidance`, async () => {
+	installFetch();
+	const body = catalog();
+	const strong = body.slots.strong;
+	const requestsOnly = globalThis.fetch;
+	globalThis.fetch = async (input, init) => {
+		if (input === "/api/settings") return Response.json({ settings: { models: { strong } } });
+		if (input === "/api/chats/fixture") return Response.json({ settings: strong });
+		return requestsOnly(input, init);
+	};
+	await warm(body);
+	await render(<><Reader /><StatsBar turns={[]} chatId={chatId} /></>);
+	await click("stats-thinking");
+	assert.deepEqual(levels(), ["off", "low✓", "high"]);
+	assert.ok(element("thinking-menu").lastElementChild === element("thinking-option-high"), "no trailing footer or divider");
+	await click("stats-thinking");
+	await click("stats-model");
+	assert.ok(element("model-option-claude-opus-5-5"));
+	assert.ok(element("model-menu").lastElementChild === element("model-list"), "no trailing footer or divider");
+	await answer(requests.length - 1, catalog(false));
+	assert.match(element("model-menu").textContent ?? "", /No models — add a provider key in Providers/);
 });
 
 test("saved completeness follows ordinary repairs and survives temporary connection invalidation", async () => {
