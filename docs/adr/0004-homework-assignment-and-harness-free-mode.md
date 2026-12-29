@@ -100,31 +100,35 @@ Mermaid DAG written by `plan_init`, and a node's status (current, visited,
 upcoming) is derived from the node-tagged `quiz`/`explain` calls, not from grades
 ([`src/agent/tools/plan.ts`](../../src/agent/tools/plan.ts),
 `derivePlanStatuses` in [`src/core/contracts/plan.ts`](../../src/core/contracts/plan.ts);
-[`docs/teaching-methodology.md`](../teaching-methodology.md) "plan nodes").
-A node counts as **finished** once it is visited and no longer current.
+[`docs/teaching-methodology.md`](../teaching-methodology.md#7b-the-minimal-tree--the-smallest-dependency-graph-from-current-to-goal)).
+
+A node becomes *visited* only when a check on a **different** node follows it, so the
+last node taught stays *current* and never becomes visited. "Visited" alone would
+therefore never count the last node, and a final project would never be offered.
+Proposed rule (open question 8): a node is **finished** when it is visited, or when it is
+current and the agent judges it done, which it states when calling `propose_homework`.
 
 - **Who proposes.** Both the teacher and the practice agent get `propose_homework`.
   The learner can always request homework, and can say what size, difficulty or
   focus they want.
 - **Counter.** Per **session** (Roland chose per session over per folder or global).
   It counts plan nodes finished since that session's last homework. Node slugs are
-  permanent across `plan_init` rewrites, so the count survives a re-plan; nodes
-  dropped by a rewrite stop counting.
+  permanent across `plan_init` rewrites, so the count survives a re-plan. Proposed:
+  nodes dropped by a rewrite stop counting.
 - **Threshold.** A plugin setting, "Propose homework after at least N finished plan
-  nodes" (proposed default N = 3). Once N is reached the agent proposes at a natural
+  nodes", default N = 3. Once N is reached the agent proposes at a natural
   break, so a group can hold fewer or more nodes when nodes are short or long.
   Roland's example for a C session: *variables, operations, conditionals* |
   *loops, binary operations, order of operations* | *pointers, structs*.
 - **Coverage.** The homework recaps **every node finished since the last homework**
   in that session; the covered node ids are stored on the assignment.
 - **Practice agent.** Uses the same per-session counter; no separate setting.
-- **Final project.** When every node of a session's plan is visited, the agent
+- **Final project.** When every node of a session's plan is finished, the agent
   offers a final project covering the whole plan. Setting "Offer a final project
   when a plan is finished", **on** by default; each offer can be declined.
 - **Difficulty sets the size.** One difficulty choice (easy, medium, hard), with a
   default in settings and an override when requesting or accepting. The agent sizes
-  the work from it and states a time estimate in each proposal. A final project is
-  larger by nature.
+  the work from it and states a time estimate in each proposal.
 - **No limit on open assignments.** Several can be open at once; the **Homework page**
   lists them all with status, attempts and grade
   ([`registerView`](../plugin-authoring.md), see [ADR-0003](0003-homework-data-model.md)).
@@ -144,4 +148,5 @@ Implementation note: the plugin reads the session record through
 4. During an open assignment, may teaching and practice sessions on the **same** plan nodes continue? Under the honour system the recommendation is yes.
 5. ~~Hint deduction~~ (moot under the honour system).
 6. Should the submission form ask "Did you use help? What kind?" as an optional self-report shown to the grader? Recommended: yes, optional, never deducted.
-7. Default threshold: is N = 3 right?
+7. ~~Default threshold~~ (answered: N = 3).
+8. When does the **last** node of a plan count as finished? Recommended: when the agent judges it done (see the rule above).

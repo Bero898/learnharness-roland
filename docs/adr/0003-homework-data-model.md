@@ -37,12 +37,12 @@ interface Assignment {
   estimatedMinutes?: number;                    // the agent's estimate, shown in the proposal
   createdBy: "agent" | "learner";
   origin: { sessionId: string; agent?: "teacher" | "practice" };
-  coveredNodes: string[];           // plan node slugs finished since the last homework in that session
+  coveredNodes: string[];           // plan node slugs finished since the last homework in that session (ADR-0004)
   targets: string[];                // graph proposition ids it exercises (may be empty)
   deliverables: Deliverable[];
   rubric: Rubric;                   // ADR-0005, committed at acceptance
   protected?: {                     // ADR-0005: written at the first grading, then frozen
-    file: string;                   // path of the protected record (reference solution, hidden tests)
+    ref: string;                    // key of the protected record (reference solution, hidden tests)
     createdAt: string;
   };
   policy: {
@@ -50,7 +50,6 @@ interface Assignment {
     resubmissions: number | "unlimited";
     counts: "latest" | "best";
     hideTests: boolean;
-    protectSolutions: boolean;
     due?: string;                   // optional, added by the learner
   };
   status: "proposed" | "accepted" | "submitted" | "graded" | "closed" | "declined";
@@ -95,7 +94,7 @@ Layout under `core-plugin-data/homework/`:
 ```
 assignments.json                       # index for the Homework page, versioned, atomic write
 assignments/<id>/assignment.json
-assignments/<id>/protected/…                  # reference solution, hidden tests (ADR-0005, not backed up when protected)
+credentials.json                       # protected solutions and hidden tests, stopgap location (ADR-0005)
 assignments/<id>/submissions/<n>/files/…      # ADR-0008 decides backup/caps
 assignments/<id>/submissions/<n>/grade.json
 assignments/<id>/submissions/<n>/derived/…    # converted text/images for grading (cache)

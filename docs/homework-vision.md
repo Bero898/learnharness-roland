@@ -1,11 +1,9 @@
 # Homework: product vision
 
 **Status:** Planning only. No implementation is authorized. Decisions are recorded as
-ADRs in [`docs/adr/`](adr/README.md); most are **Proposed** and wait for the human's
-decision. Decided so far: a new `homework` **core plugin**, designed upstream-ready
-([ADR-0002](adr/0002-homework-placement.md)), and code running in a **separate runner
-container** ([ADR-0006](adr/0006-homework-code-execution.md)), and the agent **proposes**
-homework that the learner accepts or requests ([ADR-0004](adr/0004-homework-assignment-and-harness-free-mode.md)).
+ADRs in [`docs/adr/`](adr/README.md). [ADR-0002](adr/0002-homework-placement.md) is
+accepted: a new `homework` **core plugin**, designed upstream-ready. Roland has answered
+most questions in ADRs 0003 to 0008; they stay **Proposed** until he accepts them.
 
 ## Why this belongs in LearnHarness
 
@@ -31,15 +29,16 @@ are already held, and it tests whether the learner can use them unaided at a lar
 
 > Assignment → Deliverables (files) + Rubric (criteria) → Submission(s) → Grade + feedback
 
-- An **assignment** has a Markdown brief, the graph propositions it exercises
-  (`targets`), its deliverables and its rubric. These are committed when the learner
-  accepts it, so grading can't move the goalposts. The pattern is borrowed from
+- An **assignment** has a Markdown brief, the plan nodes it recaps, the graph propositions
+  it exercises (`targets`), its deliverables and its rubric. These are committed when the
+  learner accepts it, so grading can't move the goalposts. The pattern is borrowed from
   practice's committed `modelSolution` ([problem contract](plugin-problem-contract.md)).
 - A **deliverable** is a named file or set of files of a given kind: code (Python, C,
   Rust, Java, R and others), math (Typst or LaTeX), or documents (Markdown, DOCX, PPTX,
   XLSX, PDF).
-- A **rubric** is a set of criteria with weights and level descriptors, plus gates such as
-  "compiles" or "tests pass" ([ADR-0005](adr/0005-homework-grading.md)).
+- A **rubric** is a set of criteria with points (100 in total) and level descriptors, plus
+  gates such as "compiles" or "tests pass". By default the learner sees it after the first
+  submission ([ADR-0005](adr/0005-homework-grading.md)).
 - A **submission** is one attempt: files plus an optional covering note and an optional
   self-report of help used.
 - A **grade** scores each criterion with quoted evidence, includes automated check
@@ -51,10 +50,35 @@ Data shapes are in [ADR-0003](adr/0003-homework-data-model.md).
 
 Measure → Plan → Teach → Practice → **Homework**.
 
-Decided ([ADR-0004](adr/0004-homework-assignment-and-harness-free-mode.md)): the
-practice agent (and possibly the teacher at the end of a plan) can **propose** homework
-when the targets look solid. Nothing is assigned until the learner accepts. The learner
-can also **request** homework from a session or a graph selection.
+Chosen by Roland ([ADR-0004](adr/0004-homework-assignment-and-harness-free-mode.md)):
+
+- The teacher and the practice agent can **propose** homework once at least N plan nodes
+  (default 3) are finished in a session since its last homework. The homework recaps all
+  of those nodes. Nothing is assigned until the learner accepts.
+- When a session's whole plan is finished, the agent offers a **final project**.
+- The learner can **request** homework at any time.
+- The learner picks a **difficulty** (easy, medium, hard), which sets the size.
+
+Example for a session on C: *variables, operations, conditionals* | *loops, binary
+operations, order of operations* | *pointers, structs*, then a final project.
+
+A **Homework page** lists every assignment with its status, attempts and grade. Several can
+be open at once, and the learner can add a due date to any of them.
+
+## The learner sets the rules
+
+Each of these has a default in settings and can be changed per assignment:
+
+| Setting | Default |
+| --- | --- |
+| Difficulty | chosen in settings |
+| When the rubric is shown | after the first submission |
+| Resubmissions | 2, up to unlimited |
+| Which attempt counts | the latest (or the best) |
+| Hide tests until the final grade | on |
+
+Plugin-wide settings: the node threshold (3), final project offers (on), protection of
+solutions and hidden tests (on), the grading model (Strong), run limits, and size caps.
 
 ## Harness-free, on the honour system
 
@@ -73,30 +97,36 @@ submission and the check results. Documents are graded mainly from converted tex
 page images only where layout matters ([ADR-0007](adr/0007-homework-document-deliverables.md)).
 Grades record the model and prompt version so they can be reproduced.
 
+The learner can discuss a grade as often as they like, mainly to understand why it was
+given. If the grader agrees it misjudged something, it changes the grade and logs why.
+
 ## Keep knowledge and learner evidence separate
 
 Like practice outcomes, grades are **learner evidence**, not graph knowledge. They live
-in the plugin's own records and are never written into the knowledge graph. Whether the
-teacher and prober may read them later is an open question in ADR-0003.
+in the plugin's own records and are never written into the knowledge graph. The teacher and
+prober can read them in later sessions, through a read-only tool
+([ADR-0003](adr/0003-homework-data-model.md)).
 
 ## Storage and backup
 
 Submissions are stored as files in the plugin's data directory, not inside chat records.
-Sources and grades are backed up. Large or derived files (build outputs, rendered pages,
-converted text) live under `cache/` and are excluded from backup, so no file ever
-approaches GitHub's 100 MB limit ([ADR-0008](adr/0008-homework-submission-storage.md)).
+Every attempt's files are kept, at most 25 MiB per file and 50 MiB per submission by
+default. Sources and grades are backed up. Large or derived files (build outputs, rendered
+pages, converted text) live under `cache/`, which the backup must be told to skip
+([ADR-0008](adr/0008-homework-submission-storage.md)).
 
 ## What this first version should make possible
 
-- Accept a proposed assignment, or request one, and read its brief, deliverables and rubric.
+- Accept a proposed assignment, or request one, and read its brief and deliverables.
 - Work outside the harness, then upload the deliverables.
 - See automated check results, then a per-criterion grade with evidence and feedback.
 - Re-submit within the policy, and see the history of attempts.
 
 ## Out of scope for v1
 
-- Group work, peer review, deadlines with reminders (open question), plagiarism detection.
+- Group work, peer review, reminders for due dates, plagiarism detection.
 - Package installation during grading (no network in the runner).
+- LibreOffice: slides and documents that must be judged on looks need a PDF export.
 - Writing grades into the knowledge graph.
 
 ## Implementation notes

@@ -1,6 +1,6 @@
 # 0006. Running submitted code safely
 
-- Status: Proposed (direction, languages, network and limits chosen by Roland, 2026-12-21; three questions open)
+- Status: Proposed (direction, languages, network, limits and TeX compilation chosen by Roland, 2026-12-29; two questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0005 grading](0005-homework-grading.md), [0007 documents](0007-homework-document-deliverables.md), [0008 storage](0008-homework-submission-storage.md)
@@ -110,6 +110,6 @@ toolchain** so it can split into option 2 later. Roland's answers on 2026-12-21:
 1. ~~Languages in v1~~ (answered: Python and C; others as opt-in layers).
 2. ~~Network~~ (answered: none).
 3. ~~Default limits~~ (answered: 60 s, 1 GiB, 1 CPU, editable).
-4. Should the runner also compile Typst and LaTeX ([0007](0007-homework-document-deliverables.md))? Recommended: yes, since LaTeX can run arbitrary programs if shell-escape is enabled.
-5. Should coding-questions eventually use the same runner (a separate, upstream-facing proposal)?
-6. Is gVisor wanted if your Docker setup supports it?
+4. ~~Typst and LaTeX in the runner~~ (answered 2026-12-29: yes, with shell-escape off, [0007](0007-homework-document-deliverables.md)).
+5. Should coding-questions eventually use the same runner (a separate, upstream-facing proposal)? Recommended: not in v1.
+6. Is gVisor wanted if your Docker setup supports it? Recommended: not in v1.

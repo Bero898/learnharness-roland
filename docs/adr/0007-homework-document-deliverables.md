@@ -1,6 +1,6 @@
 # 0007. Math and document deliverables
 
-- Status: Proposed
+- Status: Proposed (all questions answered by Roland, 2026-12-29; awaiting acceptance)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0005 grading](0005-homework-grading.md), [0006 runner](0006-homework-code-execution.md), [0010 imports](0010-lecture-notes-ux.md) (shares DOCX conversion)
@@ -55,17 +55,34 @@ What exists:
 - 2 has the best fidelity but is expensive per page, and needs LibreOffice for office files.
 - 3 is the cheapest, but a LaTeX file that doesn't compile would still look fine, and the agent can't check rendered math or slides.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-Option 1. Compile Typst and LaTeX **in the runner** ([0006](0006-homework-code-execution.md)),
-and report compile failure as a rubric gate. Use MarkItDown in the runner for
-DOCX/PPTX/XLSX. Render PDF pages to images only for criteria tagged `needsVisual`, with a
-page cap. Propose upstream, separately, that `ctx.documents.toMarkdown` gain DOCX
-support (lecture notes imports need it too, [0010](0010-lecture-notes-ux.md)).
+Option 1, **text-first**.
 
-## Open questions
+- **Typst and LaTeX** are both supported in v1 and compiled **in the runner**
+  ([0006](0006-homework-code-execution.md)), offline, with LaTeX shell-escape off. A
+  compile failure is a rubric gate.
+- **TeX Live set:** a mid-size Debian selection, not the full distribution. Proposed:
+  `texlive-latex-extra` and `texlive-science`. On Ubuntu 24.04 these install about
+  440 MB with their dependencies, against about 7.4 GB for `texlive-full` (measured with
+  `apt-get --no-install-recommends`, 2026-12-29). Debian bookworm's sizes will differ
+  somewhat. A document that needs a package outside the set fails to compile, so the
+  brief states which packages are available.
+- **DOCX, PPTX, XLSX** are read as text with MarkItDown in the runner. **No LibreOffice.**
+  When a criterion depends on looks, the assignment also asks for a **PDF export** as a
+  deliverable.
+- **Page images** are rendered from PDFs only for criteria tagged `needsVisual`, at most
+  **10 pages per submission** by default, editable in settings.
+- **Spreadsheets** are graded on **values and formulas**: MarkItDown gives the values and
+  openpyxl reads the formulas.
 
-1. LaTeX: full TeX Live (large, offline) or Tectonic (small, needs network or a cache)? Or Typst only in v1?
-2. Is LibreOffice (large) wanted for visual grading of slides and documents, or is text plus a learner-exported PDF enough? An option: require a PDF export alongside PPTX or DOCX.
-3. Maximum pages rendered as images per submission (for example 10)?
-4. Should spreadsheets be graded on values only, or also formulas (MarkItDown gives values; openpyxl can read formulas)?
+## Consequences
+
+- The runner image needs Python with MarkItDown and openpyxl, the Typst binary and the
+  TeX Live set, on top of the v1 language toolchains.
+- The grader never sees the layout of an office file unless a PDF export is handed in,
+  and it cannot verify that the export matches the office file beyond comparing text.
+- openpyxl does not calculate formulas. Values are the ones the spreadsheet program last
+  saved, so a file written by a script may have formulas without values.
+- Separate upstream proposal: DOCX support in `ctx.documents.toMarkdown`, which lecture
+  notes imports need too ([0010](0010-lecture-notes-ux.md)).

@@ -100,10 +100,11 @@ counts.
 ### Hidden tests and the reference solution
 
 - Hidden tests are **allowed**. Setting "Hide tests until the final grade", **on**
-  by default, with a per-assignment override (off makes every test visible with the brief).
+  by default, with a per-assignment override. Off makes every test visible with the
+  brief, so in that case the tests are written at acceptance.
 - A **reference solution** is used when it helps grading.
-- To keep them out of reach before the attempt is done, **neither exists before the
-  first submission**. At the first grading a separate worker writes them from the
+- To keep them out of reach before the attempt is done, **neither the solution nor any
+  hidden test exists before the first submission**. At the first grading a separate worker writes them from the
   brief and rubric only (it never sees the submission, so the tests are not fitted to
   it). They are then frozen for later attempts and revealed with the final grade.
 - Setting "Protect solutions and hidden tests", **on** by default: they are stored in
@@ -111,11 +112,14 @@ counts.
   ([ADR-0008](0008-homework-submission-storage.md)). Off stores them as normal,
   backed-up plugin files.
 - Limit, stated plainly: the agents' read-only file tools default to the whole home
-  folder and only refuse credential-style paths
+  folder, and can read learning records and plugin data. They refuse only a fixed list of
+  private locations, `.env` files and credential files
   ([`docs/architecture.md`](../architecture.md#file-access-and-external-services),
   [`src/agent/tools/fs-shared.ts`](../../src/agent/tools/fs-shared.ts)), and the
   learner has a shell in the container. "Protected" means **not reachable through the
-  app or its agents**, not impossible with a shell. Roland accepted this.
+  app or its agents**, not impossible with a shell. Roland accepted this. Raw captures
+  under `debug/`, when enabled, can also contain grading traffic.
+- A hidden **rubric** is hidden in the interface only. It is stored with the assignment.
 
 ### Discussing a grade
 
@@ -130,11 +134,16 @@ reason are logged on the grade.
 - Grades carry the model id and prompt version, the rubric is frozen at acceptance, and
   tests and the solution are frozen at the first grading: re-grading is reproducible.
 - "Protected" storage needs the agents' sensitive-path guard to cover a homework file.
-  The guard refuses `credentials.json` by name today
-  ([`docs/plugin-authoring.md`](../plugin-authoring.md#backend-and-data)); open question 2.
-- Every grade discussion is a model call on the Strong slot; the cost is shown before sending.
+  Today it refuses only a file named `credentials.json` directly in the plugin's data
+  folder ([`docs/plugin-authoring.md`](../plugin-authoring.md#backend-and-data)). The
+  sandbox's default backup ignore list skips `*credentials.json*` too, so one such file
+  meets both needs without a host change. See open question 2.
+- Anything not backed up is lost with the data volume. Protected solutions and tests would
+  then have to be written again, and could differ from the ones used for earlier attempts.
+- Every grade discussion turn is a model call on the grading slot.
 
 ## Open questions
 
 1. Grade twice and flag disagreements (C4): off by default, with a per-assignment switch? Recommended: yes.
 2. Protected storage: (a) propose upstream that the guard also refuse a plugin-declared "protected" folder, or (b) reuse the credentials naming convention as a stopgap. Recommended: (a), with (b) only until it lands.
+3. When is a grade **final**? The rubric, hidden tests and solution can depend on it, and with unlimited resubmissions there is no last attempt. Recommended: when the allowed attempts are used up, or when the learner presses "Finish homework". After that no more attempts are accepted.
