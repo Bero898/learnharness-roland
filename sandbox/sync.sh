@@ -43,6 +43,26 @@ auth.json
 EOF
 }
 
+# Folders that must stay out of the backup. Added to an existing .gitignore too,
+# because write_gitignore only creates the file when there is none.
+IGNORED_PATHS=(
+  "core-plugin-data/*/cache/"      # can be rebuilt
+  "core-plugin-data/*/local/"      # original imports and very large files
+  "core-plugin-data/*/protected/"  # homework solutions and hidden tests
+  "dictation/models/"              # about 670 MB, over GitHub's file size limit
+)
+
+add_ignored_paths() {
+  local file="$GIT_WORK_TREE/.gitignore" path missing=()
+  for path in "${IGNORED_PATHS[@]}"; do
+    grep -qxF -- "$path" "$file" || missing+=("$path")
+  done
+  [ "${#missing[@]}" -gt 0 ] || return 0
+  # The leading newline also covers a file that doesn't end in one.
+  { printf '\n# Large, rebuildable or private plugin files: kept on this machine only.\n'
+    printf '%s\n' "${missing[@]}"; } >> "$file"
+}
+
 restore() {
   if [ ! -d "$GIT_DIR" ]; then
     # GitHub only accepts SHA-1 repositories; newer git may default to SHA-256.
@@ -72,6 +92,7 @@ ensure() {
 sync_now() {
   [ -d "$GIT_DIR" ] || { echo "[sync] Run 'lh-sync restore' first."; return 1; }
   write_gitignore
+  add_ignored_paths
   git add -A
   if git diff --cached --quiet; then
     echo "[sync] $(date -u +%FT%TZ) nothing new"

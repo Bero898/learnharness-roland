@@ -22,7 +22,7 @@ Usage: ./lh <command>
   status       Show what is running and confirm it is the image you just built
   sync         Push your learning data to GitHub now
   logs [app|sync]   Follow logs (default: app)
-  update       Pull your fork's latest code into the sandbox and restart
+  update       Stop the app, pull your fork's latest code, start it again
   rebuild      Rebuild the image and recreate containers (data is kept)
   claude       Install Claude Code inside the sandbox (if needed) and open it to sign in
   materials FILE...  Copy study files (e.g. course briefs) into the app, under
@@ -137,6 +137,19 @@ cmd_rebuild() {
   cmd_status
 }
 
+# The app must be stopped while its packages are replaced. A running dev server
+# notices the missing files and starts its own "npm install", which collides
+# with this one. A one-off container has the same volumes but runs no server.
+cmd_update() {
+  dc stop app
+  if dc run --rm --no-deps app update-app; then
+    dc up -d app
+    say "Updated. Follow the start with: ./lh logs"
+  else
+    die "the update failed (see above), so the app is still stopped. Your learning data was not touched. Run ./lh update again once the cause is fixed."
+  fi
+}
+
 cmd_claude() {
   dc exec app bash -c 'command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash'
   say "Starting Claude Code inside the sandbox. Sign in, then type /exit."
@@ -168,7 +181,7 @@ case "${1:-help}" in
   status)  cmd_status ;;
   sync)    dc exec sync lh-sync now ;;
   logs)    dc logs -f --tail 100 "${2:-app}" ;;
-  update)  dc exec app update-app && dc restart app ;;
+  update)  cmd_update ;;
   rebuild) cmd_rebuild ;;
   claude)  cmd_claude ;;
   shell)   dc exec -it "${2:-app}" bash ;;
