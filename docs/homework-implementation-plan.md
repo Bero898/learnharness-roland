@@ -1,8 +1,8 @@
 # Homework: implementation plan
 
-**Not authorized.** This plan is for review. Implementation starts only after the human
-accepts the relevant ADRs ([`docs/adr/`](adr/README.md)) and approves this plan.
-Execution should then be mechanical (see [`AGENTS.md`](../AGENTS.md)).
+**Approved by Roland (2026-12-29)**, to be built after
+[lecture notes](lecture-notes-implementation-plan.md). Nothing here is built yet. The
+decisions are in [`docs/adr/`](adr/README.md). Execution should then be mechanical (see [`AGENTS.md`](../AGENTS.md)).
 
 ## Package and host boundary
 
@@ -47,9 +47,8 @@ later. It is not part of v1.
 
 ## Before starting
 
-- **Sync the fork.** Its `main` is at 0.8.0, and these docs were checked against upstream
-  0.9.3. `plugins/session-notes/`, which lecture notes build on, exists only upstream.
-- **Settle the details** in the last section.
+- **Sync the fork.** Done on 2026-12-29 (upstream 0.9.3).
+- **Settle the details** in the last section. Done.
 - **Add the backup exclusions** ([ADR-0008](adr/0008-homework-submission-storage.md)), by hand
   or through the separate `sandbox/sync.sh` change.
 
@@ -97,19 +96,20 @@ later. It is not part of v1.
 - Browser fixture like `plugins/coding-questions/tests/browser.mjs` for the homework view.
 - Manual end-to-end in a disposable data directory in the sandbox.
 
-## Details to confirm before building
+<a id="details-to-confirm-before-building"></a>
 
-These came up while writing the docs and have not been put to Roland as questions. Each has a
-suggestion, and none is decided.
+## Details settled before building
 
-1. **Default difficulty** in settings. Suggested: medium.
-2. **Attempts after "Show solution and tests".** Suggested: still allowed, and marked as made
-   with the solution known.
-3. **Nodes dropped by a re-plan.** Suggested: they stop counting towards the next homework.
-4. **ZIP upload** for multi-file projects, and at most 500 files per submission. Suggested: yes to both.
-5. **TeX packages.** Suggested: `texlive-latex-extra` and `texlive-science`, with the
-   available packages listed in the brief.
-6. **Turning on Rust, Java or R.** Suggested: a build argument in the sandbox kit.
-7. **Runner container settings** in [ADR-0006](adr/0006-homework-code-execution.md), and where its
-   source lives. Suggested: as written there, in a top-level `runner/` folder.
+Roland accepted these suggestions together when approving the plan (2026-12-29).
+
+1. **Default difficulty** in settings: medium.
+2. **Attempts after "Show solution and tests"**: still allowed, and marked as made with the
+   solution known.
+3. **Nodes dropped by a re-plan** stop counting towards the next homework.
+4. **ZIP upload** for multi-file projects is allowed, with at most 500 files per submission.
+5. **TeX packages**: `texlive-latex-extra` and `texlive-science`, with the available packages
+   listed in the brief.
+6. **Turning on Rust, Java or R**: a build argument in the sandbox kit.
+7. **Runner container settings** as written in [ADR-0006](adr/0006-homework-code-execution.md),
+   with its source in a top-level `runner/` folder.
 8. **Tool and folder names**: `propose_homework`, `homework_history`, `cache/`, `local/`, `protected/`.

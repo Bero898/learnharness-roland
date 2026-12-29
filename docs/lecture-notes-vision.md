@@ -1,6 +1,6 @@
 # Lecture notes: product vision
 
-**Status:** Planning only. No implementation is authorized. The decisions are recorded in
+**Status:** Approved (2026-12-29). Phase 1 of the [plan](lecture-notes-implementation-plan.md) is built. The decisions are recorded in
 [ADRs 0009 to 0013](adr/README.md), all accepted by Roland. Lecture notes are a new
 `lecture-notes` **core plugin**, designed upstream-ready, not an extension of `session-notes`.
 

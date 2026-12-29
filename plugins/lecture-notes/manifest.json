@@ -1,0 +1,12 @@
+{
+  "apiVersion": 1,
+  "id": "lecture-notes",
+  "name": "Lecture Notes",
+  "icon": "presentation",
+  "version": "0.1.0",
+  "minAppVersion": "0.9.3",
+  "description": "Keep courses, lectures, your notes and imported documents together.",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}
