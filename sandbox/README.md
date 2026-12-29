@@ -76,7 +76,7 @@ script, so it works the same in zsh, and needs no aliases or `source ~/.zshrc`.
 | Is the new version really running? | `./lh status` |
 | Push right now | `./lh sync` |
 | See backup activity | `./lh logs sync` |
-| Update the app | On GitHub press **Sync fork** on your fork, then `./lh update` |
+| Update the app | On GitHub press **Sync fork** on your fork, then `./lh update`. It stops the app while packages are replaced |
 | After editing the Dockerfile | `./lh rebuild` |
 | New or renewed token | `./lh token` |
 | Look around inside | `./lh shell` (as the normal user, not root) |
@@ -132,7 +132,9 @@ Attaching a file *by path* to a session only works for files inside the containe
   containers inside a VM, which adds a layer. On Linux, for stronger isolation, run
   all of this inside a VM (e.g. Multipass, UTM, VirtualBox) or a cloud VM.
 - Backups run every `SYNC_MINUTES` (default 10), so a crash can lose up to that
-  much. `debug/` captures are excluded from backup on purpose.
+  much. `debug/` captures are excluded from backup on purpose, and so are the speech
+  model and each core plugin's `cache/`, `local/` and `protected/` folders. Those exist
+  only on this machine and are lost if the data volume is deleted.
 
 ## Pitfalls this kit is built to avoid
 
