@@ -1,7 +1,7 @@
 # 0005. Grading against a rubric
 
-- Status: Proposed
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0006 code execution](0006-homework-code-execution.md), [0007 documents](0007-homework-document-deliverables.md), [homework vision](../homework-vision.md)
 
@@ -47,7 +47,7 @@ Precedents in the codebase:
 
 ### C. Consistency
 
-1. Rubric and any hidden tests **committed at acceptance**, hidden or visible as decided.
+1. Rubric **committed at acceptance**; hidden tests and the reference solution committed at the first grading (see the decision below), then frozen for later attempts.
 2. Grade **per criterion** in a structured result, with quoted evidence (file and line).
 3. Fixed grading prompt version and model, stored with the grade; temperature as low as the provider allows.
 4. Optional: grade twice and flag disagreements above a threshold for a third pass (costs double).
@@ -66,19 +66,89 @@ Precedents in the codebase:
 - C4 doubles cost; useful as an opt-in for big assignments only.
 - D1 encourages iteration but can turn into test-driven guessing if tests are visible.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-21 to 2026-12-29)
 
-- A1, analytic rubric with gates; the rubric is **shown to the learner** with the brief (as in real courses).
-- B3, tests and checks first, then agent grading per criterion, as a `ctx.workers` task with a strict schema.
-- C1 to C3 always; C4 off by default.
-- D2, up to 2 graded re-submissions, with the latest counting. Hidden tests stay hidden until the final grade.
-- Strong model slot for grading by default (judgement matters more than cost here, and it runs rarely).
+- **Rubric: A1**, analytic rubric with must-pass gates (for example "compiles").
+- **Grade scale: points out of 100**, summed from the per-criterion points, plus
+  pass/fail gates.
+- **Who grades: B3.** Tests and checks run first, then the agent grades each
+  criterion, as a `ctx.workers` task with a strict result schema.
+- **Consistency:** C1 to C3 always. C4 (grade twice) is left out of v1.
+- **Grading model:** the Strong slot by default, changeable in settings.
 
-## Open questions
+### Rubric visibility (Roland's choice; the recommendation had been "visible from the start")
 
-1. Is the rubric visible before you start (recommended), or hidden until grading?
-2. Grade scale: points out of 100, letter grades, or pass / merit / distinction?
-3. Re-submission policy: how many, and does the best or the latest count?
-4. Hidden tests: allowed, or should every test be visible with the brief?
-5. Should you be able to dispute a grade (the agent re-reads with your argument)?
-6. Model slot for grading: Strong (recommended) or Cheap?
+The rubric is **hidden until after the first submission** by default. The learner
+chooses when it appears, with a global default in settings and an override per
+assignment, changeable until the rubric has been shown:
+
+| Setting | Rubric shown |
+| --- | --- |
+| Immediately | with the brief |
+| After the first submission (default) | with the first grade |
+| After N submissions | with the Nth grade |
+| With the solution | when the learner asks for the solution |
+
+The rubric is still **committed at acceptance**, so grading cannot move the goalposts.
+
+### Resubmissions
+
+Default: **2 graded resubmissions**. Global default in settings and an override per
+assignment: any number, or **unlimited**.
+
+**The first attempt's grade is the recorded grade** (Roland, 2026-12-29). It replaces the
+earlier "latest counts" answer and the best-or-latest choice. Roland's reason: grades are
+not the point, and the first attempt shows what the learner came up with without help.
+Later attempts happen after feedback, so they show improvement instead. Every attempt is
+graded, and all grades are visible in the UI. The teacher and prober see them all too,
+with the first marked as the recorded one.
+
+### Hidden tests and the reference solution
+
+- Hidden tests are **allowed**. Setting "Hide tests until I ask for them", **on**
+  by default, with a per-assignment override. Off makes every test visible with the
+  brief, so in that case the tests are written at acceptance.
+- A **reference solution** is used when it helps grading.
+- To keep them out of reach before the attempt is done, **neither the solution nor any
+  hidden test exists before the first submission**. At the first grading a separate worker
+  writes them from the brief and rubric only (it never sees the submission, so the tests
+  are not fitted to it). They are then frozen for later attempts.
+- They are shown only when the learner presses a button, **"Show solution and tests"**
+  (Roland, 2026-12-29). It appears after the first grade. Nothing is revealed
+  automatically, so the learner can keep making attempts without help for as long as they
+  like. Whether attempts are still possible after pressing it is a detail to confirm
+  ([homework plan](../homework-implementation-plan.md#details-to-confirm-before-building)).
+- Setting "Protect solutions and hidden tests", **on** by default: they are stored in
+  a folder the agents' file tools refuse to read and that is excluded from backup
+  ([ADR-0008](0008-homework-submission-storage.md)). Off stores them as normal,
+  backed-up plugin files.
+- Limit, stated plainly: the agents' read-only file tools default to the whole home
+  folder, and can read learning records and plugin data. They refuse only a fixed list of
+  private locations, `.env` files and credential files
+  ([`docs/architecture.md`](../architecture.md#file-access-and-external-services),
+  [`src/agent/tools/fs-shared.ts`](../../src/agent/tools/fs-shared.ts)), and the
+  learner has a shell in the container. "Protected" means **not reachable through the
+  app or its agents**, not impossible with a shell. Roland accepted this. Raw captures
+  under `debug/`, when enabled, can also contain grading traffic.
+- A hidden **rubric** is hidden in the interface only. It is stored with the assignment.
+
+### Discussing a grade
+
+The learner can open a **grade discussion** as often as they like. It is mainly a
+conversation about *why* each criterion got its score, in the assignment's managed
+agent conversation ([ADR-0003](0003-homework-data-model.md)). If the grader agrees it
+misjudged something, it can change the grade; the old score, the new score and the
+reason are logged on the grade.
+
+## Consequences
+
+- Grades carry the model id and prompt version, the rubric is frozen at acceptance, and
+  tests and the solution are frozen at the first grading: re-grading is reproducible.
+- "Protected" storage needs a small app change (agreed by Roland): the guard on the agents'
+  file tools must also refuse a plugin's `protected/` folder. Today it refuses only a file
+  named `credentials.json` directly in the plugin's data folder
+  ([`docs/plugin-authoring.md`](../plugin-authoring.md#backend-and-data)). The backup must be
+  told to skip `protected/` as well ([ADR-0008](0008-homework-submission-storage.md)).
+- Anything not backed up is lost with the data volume. Protected solutions and tests would
+  then have to be written again, and could differ from the ones used for earlier attempts.
+- Every grade discussion turn is a model call on the grading slot.

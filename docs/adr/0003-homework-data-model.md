@@ -1,7 +1,7 @@
 # 0003. Homework data model
 
-- Status: Proposed
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0002 placement](0002-homework-placement.md) (accepted: new `homework` core plugin), [0004 assignment](0004-homework-assignment-and-harness-free-mode.md), [0005 grading](0005-homework-grading.md), [0008 storage](0008-homework-submission-storage.md), [homework vision](../homework-vision.md)
 
@@ -25,22 +25,35 @@ Constraints from the host:
 - There is no course entity in core. Lecture notes ([ADR-0009](0009-lecture-notes-data-model.md))
   proposes one inside its own plugin.
 
-## Proposed shape (for discussion)
+## Shape of the records
 
 ```ts
 interface Assignment {
   id: string;
   title: string;
   brief: string;                    // Markdown: the task, context, constraints
+  kind: "homework" | "finalProject";            // ADR-0004
+  difficulty: "easy" | "medium" | "hard";       // sets the size; ADR-0004
+  estimatedMinutes?: number;                    // the agent's estimate, shown in the proposal
   createdBy: "agent" | "learner";
-  origin: { sessionId?: string; agent?: "teacher" | "practice" };  // where it was proposed
+  origin: { sessionId: string; agent?: "teacher" | "practice" };
+  coveredNodes: string[];           // plan node slugs finished since the last homework in that session (ADR-0004)
   targets: string[];                // graph proposition ids it exercises (may be empty)
   deliverables: Deliverable[];
-  rubric: Rubric;                   // ADR-0005
-  referenceSolution?: string;       // committed, hidden until graded (like modelSolution)
-  hiddenTests?: TestSuite[];        // optional, ADR-0005/0006
-  policy: { resubmissions: number | "unlimited"; due?: string };  // ADR-0004/0005
+  rubric: Rubric;                   // ADR-0005, committed at acceptance
+  protected?: {                     // ADR-0005: written at the first grading, then frozen
+    ref: string;                    // key of the protected record (reference solution, hidden tests)
+    createdAt: string;
+    shownAt?: string;               // set when the learner presses "Show solution and tests"
+  };
+  policy: {
+    rubricVisibility: "immediately" | "afterFirstSubmission" | { afterSubmissions: number } | "withSolution";
+    resubmissions: number | "unlimited";
+    hideTests: boolean;
+    due?: string;                   // optional, added by the learner
+  };
   status: "proposed" | "accepted" | "submitted" | "graded" | "closed" | "declined";
+  recordedGradeSubmissionId?: string;           // always attempt 1 (ADR-0005)
   createdAt: string; updatedAt: string;
 }
 
@@ -49,7 +62,7 @@ interface Deliverable {
   kind: "code" | "math" | "document" | "data" | "other";
   description: string;
   accept: string[];                 // file patterns: ["*.py"], ["report.typ", "report.pdf"]
-  language?: string;                // "python", "rust", "typst"
+  language?: string;                // "python", "c", "typst"
   required: boolean;
   maxBytes?: number;                // ADR-0008
 }
@@ -58,16 +71,20 @@ interface Submission {
   id: string; assignmentId: string; attempt: number;
   files: { deliverableId: string; path: string; bytes: number; sha256: string }[];
   note?: string;                    // learner's covering note
-  selfReportedHelp?: string;        // optional; ADR-0004 chose the honour system (no hint log)
+  selfReportedHelp?: string;        // optional box, never deducted for; ADR-0004
   submittedAt: string;
 }
 
 interface Grade {
   submissionId: string;
   criteria: { criterionId: string; score: number; max: number; evidence: string; feedback: string }[];
-  total: number; max: number;
+  gates: { gateId: string; passed: boolean; evidence: string }[];
+  total: number; max: 100;          // points out of 100 (ADR-0005)
   tests?: TestRunResult[];          // ADR-0006
   summary: string;                  // overall feedback (Markdown)
+  revisions: {                      // grade discussions that changed a score (ADR-0005)
+    criterionId: string; from: number; to: number; reason: string; at: string;
+  }[];
   gradedBy: { model: string; promptVersion: string };
   gradedAt: string;
 }
@@ -76,18 +93,20 @@ interface Grade {
 Layout under `core-plugin-data/homework/`:
 
 ```
-assignments.json                       # index, versioned, atomic write
+assignments.json                       # index for the Homework page, versioned, atomic write
 assignments/<id>/assignment.json
+protected/<id>.json                    # reference solution and hidden tests (ADR-0005), not backed up
 assignments/<id>/submissions/<n>/files/…      # ADR-0008 decides backup/caps
 assignments/<id>/submissions/<n>/grade.json
-assignments/<id>/submissions/<n>/derived/…    # converted text/images for grading (cache)
+cache/<id>/<n>/…                       # converted text and images for grading, not backed up
+local/<id>/<n>/…                       # submitted files over 10 MiB, not backed up (ADR-0008)
 ```
 
 ## Decision drivers
 
 - Traceable to the lesson that motivated it (session, graph targets).
 - Re-submissions keep history; grades are reproducible (store model and prompt version).
-- Rubric and reference solution are committed when the assignment is accepted, so grading can't move the goalposts.
+- The rubric is committed when the assignment is accepted, and hidden tests and the reference solution at the first grading, so grading can't move the goalposts.
 - Small JSON plus files on disk; no database.
 
 ## Considered options
@@ -112,16 +131,24 @@ assignments/<id>/submissions/<n>/derived/…    # converted text/images for grad
 
 - Rejected by [ADR-0002](0002-homework-placement.md) (homework is a plugin).
 
-## Recommendation
+## Decision outcome
 
-Option 1. The discussion about an assignment runs in a **plugin-managed agent
-conversation** (`ctx.agents`, [`docs/plugin-authoring.md`](../plugin-authoring.md#managed-conversational-agents)),
-so it persists with the assignment (clarifying the brief; under the honour system it does not police help).
+Option 1, which follows from [ADR-0002](0002-homework-placement.md).
+Roland's answers between 2026-12-21 and 2026-12-29 shaped the records above:
 
-## Open questions
+- **Name in the UI: "Homework".** One **Homework page** (`registerView`) lists every
+  assignment with status and the grade of **every attempt**, the first marked as the
+  recorded one; several can be open at once.
+- **Due dates:** none by default; the learner can add one.
+- **Reference solution:** yes, when it helps grading; written at the first grading and
+  protected ([ADR-0005](0005-homework-grading.md)).
+- **Grades as learner evidence:** yes. The teacher and prober can read grades and
+  feedback through a read-only plugin tool (working name `homework_history`) in later sessions.
+  Grades are still not written into the knowledge graph.
+- **Links:** an assignment links to its session and the plan nodes it covers
+  (`origin.sessionId`, `coveredNodes`), and to graph propositions (`targets`).
+  It does not link to courses from the lecture-notes plugin.
 
-1. Should an assignment link to a **course** (from the lecture-notes plugin), or only to sessions and graph propositions? Cross-plugin links would need a shared id convention.
-2. Is a **reference solution** wanted (written by the agent when the assignment is created, revealed after grading), or does the rubric alone suffice?
-3. Due dates: wanted, or open-ended?
-4. Naming in the UI: "Homework", "Assignment", "Project"?
-5. Should grades be visible to the teacher and prober in later sessions (as learner evidence through a plugin tool), or kept separate?
+The discussion about an assignment runs in a **plugin-managed agent conversation**
+(`ctx.agents`, [`docs/plugin-authoring.md`](../plugin-authoring.md#managed-conversational-agents)),
+so it persists with the assignment (questions about the brief, grade discussions).

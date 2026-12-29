@@ -1,7 +1,7 @@
 # 0011. Transcript acquisition
 
-- Status: Proposed
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0012 gap analysis](0012-notes-transcript-gap-analysis.md), [0013 privacy and backup](0013-lecture-notes-privacy-and-backup.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -35,8 +35,8 @@ What exists today:
 
 | Source | What is available | Terms |
 | --- | --- | --- |
-| **YouTube Data API v3** `captions.download` | Caption tracks | "Calling this method requires permission to edit the video's captions", with OAuth scope `youtube.force-ssl` or `youtubepartner` ([docs](https://developers.google.com/youtube/v3/docs/captions/download)). In practice only the channel owner or their delegates. **Not usable** for third-party lectures. |
-| **YouTube website** (scraping, timedtext endpoints, libraries such as `youtube-transcript-api`, `yt-dlp`) | Auto and manual captions, audio | YouTube's Terms of Service forbid accessing the service "using any automated means (such as robots, botnets or scrapers)" except public search engines or with prior written permission, and forbid downloading content except "as expressly authorized by the Service" ([terms](https://www.youtube.com/terms), effective 2023-12-15). `youtube-transcript-api` itself says it "uses an undocumented part of the YouTube API" and that YouTube blocks most cloud-provider IPs ([README](https://github.com/jdepoix/youtube-transcript-api)). **Excluded**: violates ToS and is fragile. |
+| **YouTube Data API v3** `captions.download` | Caption tracks | "Calling this method requires permission to edit the video's captions", with OAuth scope `youtube.force-ssl` or `youtubepartner` ([docs](https://developers.google.com/youtube/v3/docs/captions/download)). Unchanged on the page last updated 2026-12-03 (re-checked 2026-12-21). In practice only the channel owner or their delegates. **Not usable** for third-party lectures. |
+| **YouTube website** (scraping, timedtext endpoints, libraries such as `youtube-transcript-api`, `yt-dlp`) | Auto and manual captions, audio | YouTube's Terms of Service forbid accessing the service "using any automated means (such as robots, botnets or scrapers)" except public search engines or with prior written permission, and forbid downloading content except "as expressly authorized by the Service" ([terms](https://www.youtube.com/terms), effective 2023-12-15). `youtube-transcript-api` itself says it "uses an undocumented part of the YouTube API" and that YouTube blocks most cloud-provider IPs ([README](https://github.com/jdepoix/youtube-transcript-api)). Re-checked 2026-12-21: since 2025–2026 YouTube's caption endpoint expects a BotGuard-generated Proof-of-Origin token bound to the video; without it the endpoint returns HTTP 200 with an empty body, so scrapers fail silently ([DEV Community, June 2026](https://dev.to/jamhimself/why-your-youtube-transcript-scraper-started-returning-empty-strings-and-how-to-fix-it-in-2026-20ed)). Cloud-server users are told to route through rotating residential proxies to avoid IP blocks ([library issue #593](https://github.com/jdepoix/youtube-transcript-api/issues/593)), which is itself evasion. **Excluded**: violates ToS and is fragile. |
 | **YouTube "Show transcript" panel, copied by hand** | Transcript text, often with timestamps | Viewing in the normal player is permitted use; LearnHarness would only receive text the learner pastes. This is a user upload (row below), not a LearnHarness integration. Whether personal copying is permitted is the learner's own judgement. |
 | **MIT OpenCourseWare** | Many course video pages offer an official **`.srt`** caption download (for example [6.0001 lecture 1](https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/resources/flgjisf3l78/)); some courses offer transcript **PDFs** (for example [15.371](https://ocw.mit.edu/courses/15-371-innovation-teams-fall-2024/resources/ocw_15371_video_04_v2_transcript_pdf)) and downloadable video. | OCW materials are **CC BY-NC-SA 4.0** ([OCW terms](https://ocw.mit.edu/terms)): personal, non-commercial study use with attribution is fine. The OCW file name embeds the YouTube video id, which lets us link an OCW transcript to the YouTube video being watched. |
 | **Other universities (Stanford Online, etc.)** | Varies: some publish captions or slides; many publish only on YouTube. | Per-site terms. No general integration; user upload or local ASR. |
@@ -60,6 +60,7 @@ These are not mutually exclusive. The question is which ones to build, and in wh
 3. **Local ASR with Parakeet** on an audio or video file the learner uploads.
 4. **YouTube captions** through any route (Data API or scraping).
 5. **Gemini video understanding** as an optional provider.
+6. **No transcript**: the learner describes the lecture, and the comparison works from that (added by Roland, 2026-12-29).
 
 ## Pros and cons of the options
 
@@ -95,17 +96,36 @@ These are not mutually exclusive. The question is which ones to build, and in wh
 - Good, because it is official and needs no download.
 - Bad, because it adds a second provider and key, sends the video to Google, and is preview-only.
 
-## Recommendation
+### 6. Description by the learner
 
-- Phase 1: **option 1 (upload)** with SRT, VTT, plain text, Markdown and PDF, plus a "paste transcript" box.
-- Phase 2: **option 2 (OCW fetch)** for `ocw.mit.edu` resource URLs only.
-- Phase 3, optional: **option 3 (Parakeet)** for learner-supplied audio, once the long-audio pipeline and backup exclusions exist.
-- **Reject option 4**, and leave option 5 out of scope.
+- Good, because it works for every lecture and raises no terms or licence question.
+- Bad, because the app then knows only what such a lecture *usually* covers, not what this one said. The report must say so ([0012](0012-notes-transcript-gap-analysis.md)).
 
-## Open questions
+## Decision outcome (Roland, 2026-12-29)
 
-1. Do you accept rejecting all YouTube caption routes, including libraries that "usually work"? This is a legal and ToS choice, so it's yours.
-2. For Parakeet: is a separate long-audio pipeline (ffmpeg in the image, chunked background job, a larger upload limit) worth building, or is upload-only enough for v1?
-3. Should a lecture hold **several transcripts** (for example OCW SRT and a Parakeet run), with one marked primary, or exactly one?
-4. Should the OCW fetch be a button in the lecture view (deterministic code), or an agent tool that the researcher can call?
-5. Should attribution (source URL, licence, retrieval date) be stored and shown with every fetched transcript? Recommended: yes, because CC BY-NC-SA requires attribution when sharing.
+The app looks for a lecture's material in this order:
+
+1. **Upload or paste** (option 1): SRT, VTT, plain text, Markdown and PDF, plus a "paste
+   transcript" box.
+2. **The lecture's own open course material** (option 2, widened). The learner pastes a
+   course link, or the app **searches the web** for the course page and shows what it found,
+   with source and licence, for the learner to confirm. Files are downloaded automatically
+   **only from MIT OCW** (`ocw.mit.edu`), whose terms are checked above. For any other site
+   the learner gets the link and uploads the file.
+3. **A description by the learner** (option 6) when there is no transcript.
+
+A lecture has **at most one transcript**, always shown with its source URL, licence and
+retrieval date.
+
+**Rejected: option 4.** YouTube captions are never fetched, by any route.
+**Left out of v1: option 3** (Parakeet on uploaded audio). Option 5 (Gemini) is out of scope.
+
+## Consequences
+
+- No ffmpeg, long-audio pipeline or large uploads are needed in v1.
+- The documented plugin API (upstream 0.9.3) gives plugins **no access to the app's web
+  search** ([`docs/plugin-authoring.md`](../plugin-authoring.md)). Searching therefore needs
+  a small app change, which Roland agreed to. It also needs a search service set up in the app
+  ([`docs/architecture.md`](../architecture.md#file-access-and-external-services)). Without
+  either, the learner pastes the course link.
+- A search query contains the course and lecture title, and goes to that search service.

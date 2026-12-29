@@ -1,7 +1,7 @@
 # 0010. Note-taking UX and imports
 
-- Status: Proposed
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -95,20 +95,26 @@ Reusable pieces:
 - Good, because it is the only way to read handwriting, since there is no OCR in the stack.
 - Bad, because it costs a vision call per page, and transcription errors need a review step.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-- Layout **A1** (lecture view with an embedded, privacy-enhanced YouTube player and the
-  editor), with **A3** as a secondary "open this lecture's notes" companion during
-  teaching sessions.
-- Timestamps **B1**, falling back to **B2** when the video cannot be embedded.
-- Imports **C1 and C2** in phase 1, **C3** in phase 2, and **C4** shared with homework ([0007](0007-homework-document-deliverables.md)).
-- Reuse the session-notes editor by **copying it at first**, then proposing a shared
-  editor package upstream once both plugins are stable.
+- **Layout: A2.** The app stores and shows only the **link**; the video plays elsewhere,
+  for example on YouTube. The embedded player (A1) had been recommended. Roland chose the
+  simpler option.
+- **The lecture page** holds the link, the notes editor, the imports and the comparison report.
+- **One notes document per lecture.** Imported notes are kept as **separate documents**
+  beside it and are never merged into it.
 
-## Open questions
+What follows from having no player:
 
-1. Is embedding YouTube acceptable for you (privacy-enhanced mode, Google scripts load inside the app), or should the video stay in another tab?
-2. Timestamp format in the Markdown: `[12:34](#t=754)` links, or plain `[12:34]` text?
-3. One notes document per lecture, or several (for example one per sitting)?
-4. Should imported notes replace, append to, or sit beside notes typed in the app?
-5. Handwritten notes: is a per-page vision-model cost acceptable, and do you want to review each transcription before it is saved?
+- No timestamp hotkey (B1). Timestamps are **B2**: the learner may type a time such as
+  `12:34`, and nothing requires it. Making typed times clickable is a detail to confirm
+  ([lecture notes plan](../lecture-notes-implementation-plan.md#details-to-confirm-before-building)).
+- Notes usually have no times, so the comparison must work by topic
+  ([0012](0012-notes-transcript-gap-analysis.md)).
+- No Google scripts load inside LearnHarness, and videos that forbid embedding are no problem.
+
+Import formats: **C1 and C2** (Markdown, text, PDF) in v1. **C3** (photos of handwritten
+notes) and **C4** (DOCX) come later.
+
+A side panel for lecture notes during teaching sessions (A3), and copying the session-notes
+editor versus sharing it, are also details to confirm in the same plan.

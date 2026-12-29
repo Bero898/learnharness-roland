@@ -1,7 +1,7 @@
 # 0012. Comparing notes with the transcript
 
-- Status: Proposed
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -50,11 +50,27 @@ roughly 10,000 to 16,000 tokens. Notes are usually much shorter.
 
 ### Output
 
-- `missed`: topics in the lecture, absent from the notes, with time ranges and a short quote.
+- `missed`: topics in the lecture, absent from the notes, with a short quote, and time ranges when the transcript has them.
 - `captured`: topics in both, with a note excerpt.
 - `emphasis`: what the notes dwell on, or mark as interesting, compared to lecture time spent.
 - `errors`: statements in the notes that contradict the lecture.
 - `followUps`: questions to ask or practise.
+
+### Without a transcript (added by Roland, 2026-12-29)
+
+When no transcript exists, the learner describes the lecture's objectives and content in
+general terms. The agent works out what such a lecture should cover and gives feedback on the
+notes against that, as it would for a normal lecture.
+
+Every report therefore records its **basis**, and the UI shows it:
+
+| Basis | "Missed" means |
+| --- | --- |
+| `transcript` | the lecture said it, and the notes don't have it (with a quote) |
+| `description` | a lecture on this topic would be expected to cover it, and the notes don't have it (no quote, worded as "probably covered") |
+
+With a `description` basis there are no time ranges, no measure of lecture time spent on a
+topic, and `errors` are checked against general knowledge rather than against the lecture.
 
 ### Where results go
 
@@ -82,17 +98,32 @@ d. **Flashcards**: indirectly, once the material is in the graph.
 - Good, because the outline doubles as a lecture table of contents in the view.
 - Bad, because it is two steps, and the outline loses fine detail.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-- Method **3**, with outline chunks done as in 2 for long transcripts. Use the Cheap slot by default, configurable, as a `ctx.workers` task with a strict result schema. Run only on demand (button), never automatically.
-- Show the estimated input tokens before running.
-- Results: **a + b** in v1. For **c**, add a one-click "Send notes to graph" that hands off to the existing Extract files flow (no new host API). **d** follows from c.
+- **Report sections, in this order:** what you missed, what you covered, what you focused on
+  most, possible mistakes, follow-up questions (`missed`, `captured`, `emphasis`, `errors`,
+  `followUps`).
+- **"Most interesting to you"** is worked out from what the notes dwell on. A ⭐ in the notes
+  also counts when the learner uses one, but nothing requires it.
+- **Model:** the Cheap slot by default, changeable in settings. The estimated size is shown
+  before each run.
+- **Without a transcript**, the report works from the learner's description and says so
+  (table above).
+- **Runs only on request.** Runs over 50,000 input tokens ask for an extra confirmation.
+- **Results: a + b.** The report stays with the lecture. A teaching session starts only when
+  the learner presses **"Teach me what I missed"**, and is then linked to the lecture.
+- **Graph (c):** only the learner's notes, and only when they press a button. The transcript
+  never goes into the graph. Flashcards (d) follow from the graph as usual.
 
-## Open questions
+The method follows the recommendation: **3**, with outline chunks done as in 2 for long
+transcripts, as a `ctx.workers` task with a strict result schema.
 
-1. Which output sections do you want (missed, captured, emphasis, errors, follow-ups), and in what order?
-2. Should "interesting to me" come only from the notes (what you wrote at length or marked), or do you want an explicit marker in the editor (for example a ⭐ or `!!`)?
-3. Should the transcript go into the knowledge graph, or only your notes? The graph records objective propositions from teacher prose or imports; a full transcript adds a lot of material you may not have learned.
-4. Should a gap report automatically suggest a teaching session, or only when you ask?
-5. Default model slot for the comparison: Cheap or Strong?
-6. Should there be a cost cap (for example refuse above N input tokens without confirmation)?
+## Consequences
+
+- The comparison sends notes, and the transcript or description, to the configured provider.
+- **b** needs a way for a plugin to start a teaching session with a prepared goal, which the
+  documented plugin API does not have. Roland agreed to this app change
+  ([plan](../lecture-notes-implementation-plan.md)).
+- **c** has a gap too. Plugins cannot write to the graph, and the documented API has no way to
+  open Graph → Extract files with a document filled in. How the button works is a detail to
+  confirm ([plan](../lecture-notes-implementation-plan.md#details-to-confirm-before-building)).
