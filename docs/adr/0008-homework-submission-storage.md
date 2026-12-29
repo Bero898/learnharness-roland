@@ -1,6 +1,6 @@
 # 0008. Submission storage, size limits and backup
 
-- Status: Proposed (caps and retention chosen by Roland, 2026-12-29; two questions open)
+- Status: Proposed (mostly answered by Roland, 2026-12-29; one question open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0013 lecture notes backup](0013-lecture-notes-privacy-and-backup.md) (same mechanism)
@@ -67,13 +67,15 @@ Roland's answers on 2026-12-29:
   A setting must never allow a backed-up file near GitHub's 100 MB limit. Proposed in
   addition: 500 files per submission.
 - **Retention:** the files of **every attempt** are kept, not only the latest.
+- **Backup of binary files** (DOCX, PPTX, XLSX, PDF): backed up to 10 MiB per file. Larger
+  ones stay on the machine only, and the submission says so.
 
 Still a recommendation:
 
 - Upload path A1, with A3 for multi-file projects.
 - Backup B2. Backed up: `assignment.json`, submitted source and text files, `grade.json`.
   Not backed up (`cache/`): build outputs, rendered images, converted text, and large
-  binary files (open question 2). Protected solutions and hidden tests are not backed up
+  binary files over 10 MiB. Protected solutions and hidden tests are not backed up
   either ([ADR-0005](0005-homework-grading.md)).
 
 Recommended data-repo `.gitignore` line (same mechanism as [ADR-0013](0013-lecture-notes-privacy-and-backup.md)):
@@ -91,6 +93,6 @@ core-plugin-data/*/cache/
 ## Open questions
 
 1. ~~Caps~~ (answered: 25 MiB per file, 50 MiB per submission, editable).
-2. Should binary files (DOCX, PPTX, XLSX, PDF) be backed up? Recommended: yes up to 10 MiB per file; larger ones stay on the machine only, and the page says so.
+2. ~~Backup of binary files~~ (answered: up to 10 MiB per file).
 3. ~~Retention~~ (answered: every attempt).
 4. Until the host upload API exists, is base64 through `ctx.call` with a plugin-side cap acceptable as a temporary path?

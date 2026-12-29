@@ -66,7 +66,7 @@ temporary path named in the ADR.
 ## Risks
 
 - **Prompt quality**: when to propose and how to write a fair rubric. Mitigation: committed rubric, versioned prompts, the learner accepts every proposal.
-- **Grading drift and cost**: big submissions are expensive. Mitigation: text-first, page-image caps, token estimates shown before grading, Strong slot only for the final grade.
+- **Grading drift and cost**: big submissions are expensive. Mitigation: text-first, page-image caps, token estimates shown before grading, a limit on resubmissions by default.
 - **Runner security**: misconfiguration (network left on, data volume mounted) defeats the purpose. Mitigation: a self-check endpoint that reports its own network reachability and mounts, shown in plugin settings.
 - **Image size**: toolchains can reach several GB. Mitigation: layered Dockerfiles; choose languages deliberately.
 - **Upstream divergence**: host API proposals may be declined. Mitigation: temporary paths kept in the plugin.

@@ -62,8 +62,8 @@ Chosen by Roland ([ADR-0004](adr/0004-homework-assignment-and-harness-free-mode.
 Example for a session on C: *variables, operations, conditionals* | *loops, binary
 operations, order of operations* | *pointers, structs*, then a final project.
 
-A **Homework page** lists every assignment with its status, attempts and grade. Several can
-be open at once, and the learner can add a due date to any of them.
+A **Homework page** lists every assignment with its status and the grade of every attempt.
+Several can be open at once, and the learner can add a due date to any of them.
 
 ## The learner sets the rules
 
@@ -74,8 +74,7 @@ Each of these has a default in settings and can be changed per assignment:
 | Difficulty | chosen in settings |
 | When the rubric is shown | after the first submission |
 | Resubmissions | 2, up to unlimited |
-| Which attempt counts | the latest (or the best) |
-| Hide tests until the final grade | on |
+| Hide tests until the homework is finished | on |
 
 Plugin-wide settings: the node threshold (3), final project offers (on), protection of
 solutions and hidden tests (on), the grading model (Strong), run limits, and size caps.
@@ -99,6 +98,10 @@ Grades record the model and prompt version so they can be reproduced.
 
 The learner can discuss a grade as often as they like, mainly to understand why it was
 given. If the grader agrees it misjudged something, it changes the grade and logs why.
+
+**Grades are not the point.** The first attempt's grade is the recorded one, because it
+shows what the learner came up with without help. Later attempts are for learning: they
+are graded too, and every grade stays visible.
 
 ## Keep knowledge and learner evidence separate
 

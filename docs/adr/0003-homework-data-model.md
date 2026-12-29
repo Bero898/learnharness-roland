@@ -46,13 +46,13 @@ interface Assignment {
     createdAt: string;
   };
   policy: {
-    rubricVisibility: "immediately" | "afterFirstSubmission" | { afterSubmissions: number } | "afterFinalGrade";
+    rubricVisibility: "immediately" | "afterFirstSubmission" | { afterSubmissions: number } | "whenFinished";
     resubmissions: number | "unlimited";
-    counts: "latest" | "best";
     hideTests: boolean;
     due?: string;                   // optional, added by the learner
   };
   status: "proposed" | "accepted" | "submitted" | "graded" | "closed" | "declined";
+  recordedGradeSubmissionId?: string;           // always attempt 1 (ADR-0005)
   createdAt: string; updatedAt: string;
 }
 
@@ -135,7 +135,8 @@ Option 1 (recommended; it follows from [ADR-0002](0002-homework-placement.md)).
 Roland's answers on 2026-12-21 shaped the record above:
 
 - **Name in the UI: "Homework".** One **Homework page** (`registerView`) lists every
-  assignment with status, attempts and grade; several can be open at once.
+  assignment with status and the grade of **every attempt**, the first marked as the
+  recorded one; several can be open at once.
 - **Due dates:** none by default; the learner can add one.
 - **Reference solution:** yes, when it helps grading; written at the first grading and
   protected ([ADR-0005](0005-homework-grading.md)).

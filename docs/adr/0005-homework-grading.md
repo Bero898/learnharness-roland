@@ -1,6 +1,6 @@
 # 0005. Grading against a rubric
 
-- Status: Proposed (all main questions answered by Roland, 2026-12-21; awaiting acceptance)
+- Status: Proposed (mostly answered by Roland, 2026-12-29; two questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0006 code execution](0006-homework-code-execution.md), [0007 documents](0007-homework-document-deliverables.md), [homework vision](../homework-vision.md)
@@ -73,7 +73,7 @@ Precedents in the codebase:
   pass/fail gates.
 - **Who grades: B3.** Tests and checks run first, then the agent grades each
   criterion, as a `ctx.workers` task with a strict result schema.
-- **Consistency:** C1 to C3 always. C4 (grade twice) is off by default (not yet confirmed, open question 1).
+- **Consistency:** C1 to C3 always. C4 (grade twice) is left out of v1.
 - **Grading model:** the Strong slot by default, changeable in settings.
 
 ### Rubric visibility (Roland's choice; the recommendation had been "visible from the start")
@@ -87,26 +87,32 @@ assignment, changeable until the rubric has been shown:
 | Immediately | with the brief |
 | After the first submission (default) | with the first grade |
 | After N submissions | with the Nth grade |
-| After the final grade | at the end |
+| When the homework is finished | at the end |
 
 The rubric is still **committed at acceptance**, so grading cannot move the goalposts.
 
 ### Resubmissions
 
-Default: **2 graded resubmissions, the latest counts**. Global default in settings
-and an override per assignment: any number, **unlimited**, and **best or latest**
-counts.
+Default: **2 graded resubmissions**. Global default in settings and an override per
+assignment: any number, or **unlimited**.
+
+**The first attempt's grade is the recorded grade** (Roland, 2026-12-29). It replaces the
+earlier "latest counts" answer and the best-or-latest choice. Roland's reason: grades are
+not the point, and the first attempt shows what the learner came up with without help.
+Later attempts happen after feedback, so they show improvement instead. Every attempt is
+graded, and all grades are visible in the UI. The teacher and prober see them all too,
+with the first marked as the recorded one.
 
 ### Hidden tests and the reference solution
 
-- Hidden tests are **allowed**. Setting "Hide tests until the final grade", **on**
+- Hidden tests are **allowed**. Setting "Hide tests until the homework is finished", **on**
   by default, with a per-assignment override. Off makes every test visible with the
   brief, so in that case the tests are written at acceptance.
 - A **reference solution** is used when it helps grading.
 - To keep them out of reach before the attempt is done, **neither the solution nor any
   hidden test exists before the first submission**. At the first grading a separate worker writes them from the
   brief and rubric only (it never sees the submission, so the tests are not fitted to
-  it). They are then frozen for later attempts and revealed with the final grade.
+  it). They are then frozen for later attempts and revealed when the homework is finished (open question 3).
 - Setting "Protect solutions and hidden tests", **on** by default: they are stored in
   a file the agents' file tools refuse to read and that is excluded from backup
   ([ADR-0008](0008-homework-submission-storage.md)). Off stores them as normal,
@@ -144,6 +150,6 @@ reason are logged on the grade.
 
 ## Open questions
 
-1. Grade twice and flag disagreements (C4): off by default, with a per-assignment switch? Recommended: yes.
+1. ~~Grade twice (C4)~~ (answered: left out of v1).
 2. Protected storage: (a) propose upstream that the guard also refuse a plugin-declared "protected" folder, or (b) reuse the credentials naming convention as a stopgap. Recommended: (a), with (b) only until it lands.
-3. When is a grade **final**? The rubric, hidden tests and solution can depend on it, and with unlimited resubmissions there is no last attempt. Recommended: when the allowed attempts are used up, or when the learner presses "Finish homework". After that no more attempts are accepted.
+3. When are the hidden tests and the solution shown? The recorded grade is fixed at the first attempt, but showing them then would give away the answers for later attempts. Recommended: when the learner presses "Finish homework" or the attempts run out.

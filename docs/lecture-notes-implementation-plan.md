@@ -29,9 +29,11 @@ accepts the relevant ADRs ([`docs/adr/`](adr/README.md)) and approves this plan.
 Shared host proposals (see the [homework plan](homework-implementation-plan.md#host-api-proposals-generic-to-offer-upstream)):
 plugin file uploads (audio, larger imports), DOCX conversion, and optionally `ctx.cacheDirectory`.
 
-Open technical check: whether a plugin can start a teaching session with a prepared goal
-through the public API. If not, "Teach me what I missed" becomes a host proposal, or a
-copy-to-composer action in the meantime.
+Checked against upstream 0.9.3: a plugin can open an existing session
+(`ctx.app.openSession(id)`, [`plugin-authoring.md`](plugin-authoring.md)), but the
+documented plugin API has no call that **starts** a teaching session with a prepared goal.
+"Teach me what I missed" therefore needs a small host proposal, or a "copy this goal"
+action that the learner pastes into a new session.
 
 ## Phases
 
