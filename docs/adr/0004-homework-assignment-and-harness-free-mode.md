@@ -1,7 +1,7 @@
 # 0004. When homework is assigned, and harness-free mode
 
-- Status: Proposed (all questions answered by Roland, 2026-12-29; awaiting acceptance)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0005 grading](0005-homework-grading.md), [homework vision](../homework-vision.md)
 
@@ -84,7 +84,7 @@ plugin-owned managed agent for the assignment's own conversation
 - Good, because there is nothing to build.
 - Bad, because it gives no signal in grading, and the default harness is very helpful.
 
-## Decision outcome (so far)
+## Decision outcome
 
 Trigger **A1**, chosen by Roland on 2026-12-21: the agent proposes, the learner
 accepts, and the learner can also request homework at any time. Enforcement **B3,
@@ -93,7 +93,7 @@ assignment states "work without help", and normal sessions can still help if ask
 B1 had been recommended. Consequence: no hint log or hint deductions. The `hintLog`
 field and `policy.hints` are gone from [ADR-0003](0003-homework-data-model.md).
 
-### Trigger details (Roland, 2026-12-21)
+### Trigger details
 
 The unit of progress is the **plan node**: each teaching session's plan is a
 Mermaid DAG written by `plan_init`, and a node's status (current, visited,
@@ -113,8 +113,8 @@ current and the agent judges it done, which it states when calling `propose_home
   focus they want.
 - **Counter.** Per **session** (Roland chose per session over per folder or global).
   It counts plan nodes finished since that session's last homework. Node slugs are
-  permanent across `plan_init` rewrites, so the count survives a re-plan. Proposed:
-  nodes dropped by a rewrite stop counting.
+  permanent across `plan_init` rewrites, so the count survives a re-plan.
+  What happens to finished nodes that a rewrite drops is a detail to confirm ([homework plan](../homework-implementation-plan.md#details-to-confirm-before-building)).
 - **Threshold.** A plugin setting, "Propose homework after at least N finished plan
   nodes", default N = 3. Once N is reached the agent proposes at a natural
   break, so a group can hold fewer or more nodes when nodes are short or long.
@@ -133,20 +133,12 @@ current and the agent judges it done, which it states when calling `propose_home
   lists them all with status and the grade of every attempt
   ([`registerView`](../plugin-authoring.md), see [ADR-0003](0003-homework-data-model.md)).
 - **Due dates.** None by default; the learner can add one to any assignment.
+- **While homework is open**, teaching and practice on the same nodes continue as normal.
+- **Self-report.** The submission form has an optional "what help did you use?" box. The
+  grader sees it and never deducts for it.
 
-Implementation note: the plugin reads the session record through
-`ctx.learning.getSession(id)` and derives statuses itself, because
-`derivePlanStatuses` is not part of the published plugin API
+Implementation note: the plugin can read the session record through
+`ctx.learning.getSession(id)`, but `derivePlanStatuses` is not part of the published
+plugin API
 ([`docs/plugin-api/contracts-plan.md`](../plugin-api/contracts-plan.md) documents
-`PlanTree` only). Exporting it is a small upstream proposal.
-
-## Open questions
-
-1. ~~Which stages may propose homework?~~ Teacher and practice agent; learner can request (answered).
-2. ~~Minimum readiness signal?~~ At least N finished plan nodes per session, N in settings (answered).
-3. ~~At most one open assignment?~~ No limit; a Homework page tracks them (answered).
-4. ~~Sessions on the same nodes while homework is open~~ (answered: they continue as normal).
-5. ~~Hint deduction~~ (moot under the honour system).
-6. ~~Self-report of help~~ (answered: an optional box on the submission form, shown to the grader, never deducted for).
-7. ~~Default threshold~~ (answered: N = 3).
-8. ~~Last node of a plan~~ (answered: finished when the agent judges it done, see the rule above).
+`PlanTree` only). Roland agreed to export it as a small app change.

@@ -1,7 +1,7 @@
 # 0003. Homework data model
 
-- Status: Proposed (shape revised with Roland's answers, 2026-12-21; one question open)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0002 placement](0002-homework-placement.md) (accepted: new `homework` core plugin), [0004 assignment](0004-homework-assignment-and-harness-free-mode.md), [0005 grading](0005-homework-grading.md), [0008 storage](0008-homework-submission-storage.md), [homework vision](../homework-vision.md)
 
@@ -25,7 +25,7 @@ Constraints from the host:
 - There is no course entity in core. Lecture notes ([ADR-0009](0009-lecture-notes-data-model.md))
   proposes one inside its own plugin.
 
-## Proposed shape (for discussion)
+## Shape of the records
 
 ```ts
 interface Assignment {
@@ -71,7 +71,7 @@ interface Submission {
   id: string; assignmentId: string; attempt: number;
   files: { deliverableId: string; path: string; bytes: number; sha256: string }[];
   note?: string;                    // learner's covering note
-  selfReportedHelp?: string;        // optional; ADR-0004 open question 6
+  selfReportedHelp?: string;        // optional box, never deducted for; ADR-0004
   submittedAt: string;
 }
 
@@ -95,10 +95,11 @@ Layout under `core-plugin-data/homework/`:
 ```
 assignments.json                       # index for the Homework page, versioned, atomic write
 assignments/<id>/assignment.json
-credentials.json                       # protected solutions and hidden tests, stopgap location (ADR-0005)
+protected/<id>.json                    # reference solution and hidden tests (ADR-0005), not backed up
 assignments/<id>/submissions/<n>/files/…      # ADR-0008 decides backup/caps
 assignments/<id>/submissions/<n>/grade.json
-assignments/<id>/submissions/<n>/derived/…    # converted text/images for grading (cache)
+cache/<id>/<n>/…                       # converted text and images for grading, not backed up
+local/<id>/<n>/…                       # submitted files over 10 MiB, not backed up (ADR-0008)
 ```
 
 ## Decision drivers
@@ -130,10 +131,10 @@ assignments/<id>/submissions/<n>/derived/…    # converted text/images for grad
 
 - Rejected by [ADR-0002](0002-homework-placement.md) (homework is a plugin).
 
-## Decision outcome (so far)
+## Decision outcome
 
-Option 1 (recommended; it follows from [ADR-0002](0002-homework-placement.md)).
-Roland's answers on 2026-12-21 shaped the record above:
+Option 1, which follows from [ADR-0002](0002-homework-placement.md).
+Roland's answers between 2026-12-21 and 2026-12-29 shaped the records above:
 
 - **Name in the UI: "Homework".** One **Homework page** (`registerView`) lists every
   assignment with status and the grade of **every attempt**, the first marked as the
@@ -142,19 +143,12 @@ Roland's answers on 2026-12-21 shaped the record above:
 - **Reference solution:** yes, when it helps grading; written at the first grading and
   protected ([ADR-0005](0005-homework-grading.md)).
 - **Grades as learner evidence:** yes. The teacher and prober can read grades and
-  feedback through a read-only plugin tool (name proposed: `homework_history`) in later sessions.
+  feedback through a read-only plugin tool (working name `homework_history`) in later sessions.
   Grades are still not written into the knowledge graph.
 - **Links:** an assignment links to its session and the plan nodes it covers
   (`origin.sessionId`, `coveredNodes`), and to graph propositions (`targets`).
+  It does not link to courses from the lecture-notes plugin.
 
 The discussion about an assignment runs in a **plugin-managed agent conversation**
 (`ctx.agents`, [`docs/plugin-authoring.md`](../plugin-authoring.md#managed-conversational-agents)),
 so it persists with the assignment (questions about the brief, grade discussions).
-
-## Open questions
-
-1. ~~Course link?~~ Moved to the lecture-notes batch: should an assignment also link to a **course** from the lecture-notes plugin? Cross-plugin links need a shared id convention.
-2. ~~Reference solution~~ (answered: yes, written at the first grading, protected).
-3. ~~Due dates~~ (answered: optional, added by the learner).
-4. ~~Naming~~ (answered: "Homework").
-5. ~~Grades visible later~~ (answered: yes, read-only plugin tool).

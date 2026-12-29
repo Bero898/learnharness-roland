@@ -1,7 +1,7 @@
 # 0013. Privacy and backup for notes and transcripts
 
-- Status: Proposed
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0008 homework storage](0008-homework-submission-storage.md) (same backup mechanism), [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md)
 
@@ -73,28 +73,40 @@ Facts about the current setup:
 - Good, because large files are backed up too.
 - Bad, because GitHub LFS has storage and bandwidth quotas, and it adds tooling to the sync container.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-Option **1** now, and propose option **3** upstream as a small host API addition
-(`ctx.cacheDirectory`) once a second plugin needs it. For lecture notes:
+Option **1**, folders inside the plugin's data directory that the backup skips:
 
 | Data | Backed up? |
 | --- | --- |
-| `courses.json`, `notes.md`, normalized transcripts (`*.json` cues), analyses | Yes |
-| Original imported files (PDF, images, DOCX) | Proposed: no, `cache/`; the converted Markdown is kept |
-| Audio or video for ASR | No, `cache/`, deleted after transcription |
-| Parakeet model (`dictation/models/`) | No; recommend ignoring it now (existing problem) |
+| Courses, notes, converted imports (Markdown), transcripts, descriptions, reports | Yes |
+| Original imported files (for example PDFs) | No, `local/`; the converted Markdown is kept |
+| Anything that can be rebuilt | No, `cache/` |
+| Parakeet model (`dictation/models/`) | No (existing problem, see above) |
 
-Recommended lines for the data repo's `.gitignore` (applied by hand or by a future sandbox change):
+Transcripts are third-party content in a **private** repo for personal study, stored with
+their source and licence. Roland accepted this.
+
+Pressing the button is enough to send notes and transcript to the model provider. Only very
+large runs ask for an extra confirmation ([0012](0012-notes-transcript-gap-analysis.md)).
+
+Lines the data repo's `.gitignore` needs, including those for homework
+([ADR-0008](0008-homework-submission-storage.md)):
 
 ```
 core-plugin-data/*/cache/
+core-plugin-data/*/local/
+core-plugin-data/*/protected/
 dictation/models/
 ```
 
-## Open questions
+Roland agreed to a **separate, later change** to `sandbox/sync.sh` that adds these lines to
+existing data repos too. This documentation work does not touch `sandbox/`.
 
-1. Are original imports (scans of handwritten notes, PDFs) worth backing up, given they could be large? Or is the converted Markdown enough?
-2. Transcripts are third-party content in a **private** repo for personal study. That is compatible with CC BY-NC-SA; are you comfortable with it?
-3. Should the gap analysis require explicit confirmation before sending notes and transcript to the provider, or is the button press enough?
-4. Should the sandbox kit's `.gitignore` be updated in a separate change, outside this docs PR?
+## Consequences
+
+- Until the sandbox change lands, the lines must be added to `/work/data/.gitignore` by hand
+  before either plugin is used.
+- Adding a line does not remove files that were already committed. Those stay in the backup's
+  history.
+- Original imports are lost if the data volume is lost. Their converted text is not.

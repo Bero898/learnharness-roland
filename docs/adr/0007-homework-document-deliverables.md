@@ -1,7 +1,7 @@
 # 0007. Math and document deliverables
 
-- Status: Proposed (all questions answered by Roland, 2026-12-29; awaiting acceptance)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0005 grading](0005-homework-grading.md), [0006 runner](0006-homework-code-execution.md), [0010 imports](0010-lecture-notes-ux.md) (shares DOCX conversion)
 
@@ -62,7 +62,7 @@ Option 1, **text-first**.
 - **Typst and LaTeX** are both supported in v1 and compiled **in the runner**
   ([0006](0006-homework-code-execution.md)), offline, with LaTeX shell-escape off. A
   compile failure is a rubric gate.
-- **TeX Live set:** a mid-size Debian selection, not the full distribution. Proposed:
+- **TeX Live set:** a mid-size Debian selection, not the full distribution. Starting point:
   `texlive-latex-extra` and `texlive-science`. On Ubuntu 24.04 these install about
   440 MB with their dependencies, against about 7.4 GB for `texlive-full` (measured with
   `apt-get --no-install-recommends`, 2026-12-29). Debian bookworm's sizes will differ
@@ -84,5 +84,5 @@ Option 1, **text-first**.
   and it cannot verify that the export matches the office file beyond comparing text.
 - openpyxl does not calculate formulas. Values are the ones the spreadsheet program last
   saved, so a file written by a script may have formulas without values.
-- Separate upstream proposal: DOCX support in `ctx.documents.toMarkdown`, which lecture
-  notes imports need too ([0010](0010-lecture-notes-ux.md)).
+- DOCX support in `ctx.documents.toMarkdown` is not needed for homework, because MarkItDown
+  runs in the runner. Lecture notes may need it later ([0010](0010-lecture-notes-ux.md)).

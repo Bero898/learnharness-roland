@@ -1,7 +1,7 @@
 # 0006. Running submitted code safely
 
-- Status: Proposed (all questions answered by Roland, 2026-12-29; awaiting acceptance)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0005 grading](0005-homework-grading.md), [0007 documents](0007-homework-document-deliverables.md), [0008 storage](0008-homework-submission-storage.md)
 
@@ -30,7 +30,7 @@ Today:
 - The app container cannot start containers itself; giving it the Docker socket would
   be equivalent to root on the host, so that is excluded.
 
-Chosen direction: a **separate, locked-down runner container**. This ADR proposes its shape.
+Chosen direction: a **separate, locked-down runner container**. This ADR records its shape.
 
 ## Decision drivers
 
@@ -40,7 +40,7 @@ Chosen direction: a **separate, locked-down runner container**. This ADR propose
 - Toolchains baked into an image (anything installed by hand is lost on rebuild).
 - Upstream-ready: the app works without the runner (feature degrades clearly) and does not assume Docker.
 
-## Proposed design
+## Design
 
 ```
 app container ──HTTP (internal network only)──> runner container
@@ -49,13 +49,13 @@ app container ──HTTP (internal network only)──> runner container
   ← {exitCode, stdout, stderr, files?, timing}    ulimits, timeout, process-group kill
 ```
 
-Runner container (proposed compose settings, to be added in a separate sandbox change):
+Runner container (compose settings, to be confirmed and added in a separate sandbox change):
 
 - `networks: [runner]` where `runner` is `internal: true` (reachable from the app, no internet).
 - `read_only: true` root, `tmpfs: /tmp` (size-capped, for job directories), no volumes.
 - `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, non-root user.
 - `pids_limit`, `mem_limit`, `cpus` (for example 256 pids, 1 GiB, 1 CPU).
-- Optional `runtime: runsc` ([gVisor](https://gvisor.dev/)) where the host supports it, for a second kernel boundary.
+- After v1, optionally `runtime: runsc` ([gVisor](https://gvisor.dev/)) where the host supports it, for a second kernel boundary.
 
 Per job: up to 60 s wall time (configurable per assignment, capped), 64 KiB per output
 stream (as coding-questions), output files only from declared paths, job directory
@@ -90,26 +90,21 @@ deliverables are graded by reading only (no execution), and the UI says so.
 - Good, because it gives the strongest isolation between jobs.
 - Bad, because it requires Docker API access from somewhere, which is high risk even through a proxy, and it is slow to start.
 
-## Decision outcome (so far)
+## Decision outcome
 
 Direction: a **separate, locked-down runner container** (Roland, 2026-12-21).
-Recommended shape: option 1, a single sidecar, built from **one Dockerfile layer per
-toolchain** so it can split into option 2 later. Roland's answers on 2026-12-21:
+Shape: option 1, a single sidecar, built from **one Dockerfile layer per
+toolchain** so it can split into option 2 later. Roland's answers, 2026-12-21 to 2026-12-29:
 
 - **Languages in v1: Python and C** (C's compiler is already in `node:bookworm`'s
   toolchain). Rust (about 1 GB), Java (about 300 MB) and R (about 200 MB plus
-  packages) are **separate image layers the learner turns on** when needed (the switch, for example a
-  build argument, is decided in the separate sandbox change).
+  packages) are **separate image layers the learner turns on** when needed. How they are
+  switched on is a detail to confirm
+  ([homework plan](../homework-implementation-plan.md#details-to-confirm-before-building)).
 - **No network** for submitted code or tests. Libraries are preinstalled in the image.
 - **Limits:** 60 s wall time, 1 GiB memory, 1 CPU per job by default, **editable in the
   homework settings** (capped by the container's own limits).
+- **Typst and LaTeX** also compile in the runner, with shell-escape off
+  ([0007](0007-homework-document-deliverables.md)).
+- **Left out of v1:** gVisor, and moving `coding-questions` onto the runner.
 - **Grading model** and the rest of grading are in [ADR-0005](0005-homework-grading.md).
-
-## Open questions
-
-1. ~~Languages in v1~~ (answered: Python and C; others as opt-in layers).
-2. ~~Network~~ (answered: none).
-3. ~~Default limits~~ (answered: 60 s, 1 GiB, 1 CPU, editable).
-4. ~~Typst and LaTeX in the runner~~ (answered 2026-12-29: yes, with shell-escape off, [0007](0007-homework-document-deliverables.md)).
-5. ~~coding-questions on the same runner~~ (answered: not in v1).
-6. ~~gVisor~~ (answered: not in v1).

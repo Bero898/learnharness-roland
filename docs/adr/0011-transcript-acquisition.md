@@ -1,7 +1,7 @@
 # 0011. Transcript acquisition
 
-- Status: Proposed (main questions answered by Roland, 2026-12-29; two details open)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0012 gap analysis](0012-notes-transcript-gap-analysis.md), [0013 privacy and backup](0013-lecture-notes-privacy-and-backup.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -114,6 +114,9 @@ The app looks for a lecture's material in this order:
    the learner gets the link and uploads the file.
 3. **A description by the learner** (option 6) when there is no transcript.
 
+A lecture has **at most one transcript**, always shown with its source URL, licence and
+retrieval date.
+
 **Rejected: option 4.** YouTube captions are never fetched, by any route.
 **Left out of v1: option 3** (Parakeet on uploaded audio). Option 5 (Gemini) is out of scope.
 
@@ -122,15 +125,7 @@ The app looks for a lecture's material in this order:
 - No ffmpeg, long-audio pipeline or large uploads are needed in v1.
 - The documented plugin API (upstream 0.9.3) gives plugins **no access to the app's web
   search** ([`docs/plugin-authoring.md`](../plugin-authoring.md)). Searching therefore needs
-  a small host change. It also needs a search service set up in the app
+  a small app change, which Roland agreed to. It also needs a search service set up in the app
   ([`docs/architecture.md`](../architecture.md#file-access-and-external-services)). Without
   either, the learner pastes the course link.
 - A search query contains the course and lecture title, and goes to that search service.
-
-## Open questions
-
-1. ~~YouTube caption routes~~ (answered: never fetched).
-2. ~~Parakeet~~ (answered: not in v1).
-3. Should a lecture hold several transcripts with one marked primary, or exactly one? Recommended: exactly one in v1; a new upload replaces it after a confirmation.
-4. ~~Finding open material~~ (answered: web search with confirmation, automatic download from OCW only).
-5. Should attribution (source URL, licence, retrieval date) be stored and shown with every fetched transcript? Recommended: yes, because CC BY-NC-SA requires attribution when sharing.

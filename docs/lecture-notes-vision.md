@@ -1,9 +1,8 @@
 # Lecture notes: product vision
 
-**Status:** Planning only. No implementation is authorized. Decisions are recorded as
-ADRs in [`docs/adr/`](adr/README.md); most are **Proposed**. Decided so far: a new
-`lecture-notes` **core plugin**, designed upstream-ready, not an extension of
-`session-notes`.
+**Status:** Planning only. No implementation is authorized. The decisions are recorded in
+[ADRs 0009 to 0013](adr/README.md), all accepted by Roland. Lecture notes are a new
+`lecture-notes` **core plugin**, designed upstream-ready, not an extension of `session-notes`.
 
 ## Why this belongs in LearnHarness
 
@@ -57,23 +56,23 @@ On request, a background task outlines the transcript (once) and compares the ou
 with the notes, producing missed topics, captured topics, emphasis,
 possible errors in the notes, and follow-up questions
 ([ADR-0012](adr/0012-notes-transcript-gap-analysis.md)). Without a transcript the report
-says so, and lists what was *probably* covered rather than what was said. The token estimate is shown before it runs.
+says so, and lists what was *probably* covered rather than what was said. The token estimate
+is shown before it runs.
 From the report, **"Teach me what I missed"** starts an ordinary teaching session whose
-goal is the missed material. Notes can be sent to the knowledge graph through the
-existing Graph → Extract files flow, and flashcards follow from the graph as usual.
+goal is the missed material. The learner can choose to send their notes to the knowledge graph
+through the existing Graph → Extract files flow, and flashcards follow from the graph as usual.
 
 ## Keep knowledge, evidence and third-party content separate
 
 - Notes are the learner's own words. When imported into the graph, they become an ordinary notes source.
-- Transcripts are third-party content kept for personal study, with their attribution. By default they are not graph sources (open question in ADR-0012).
+- Transcripts are third-party content kept for personal study, with their attribution. They never go into the graph.
 - Gap reports are learner evidence, stored with the lecture.
 
 ## Privacy and backup
 
-Notes, normalized transcripts and reports are small text and are backed up. Original
-imports, audio and video, and the Parakeet model are large or re-obtainable and should
-be excluded from backup ([ADR-0013](adr/0013-lecture-notes-privacy-and-backup.md)). The
-gap analysis sends notes and transcript text to the configured model provider.
+Notes, converted imports, transcripts and reports are small text and are backed up. Original
+imported files and the Parakeet model are excluded from backup ([ADR-0013](adr/0013-lecture-notes-privacy-and-backup.md)). The
+gap analysis sends the notes, and the transcript or description, to the configured model provider.
 
 ## What this first version should make possible
 

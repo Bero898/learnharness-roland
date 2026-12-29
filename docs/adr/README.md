@@ -88,16 +88,16 @@ supersedes the old one, and update only the old one's status line.
 
 | # | Title | Feature | Status |
 | --- | --- | --- | --- |
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Process | Proposed (format chosen) |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Process | Accepted |
 | [0002](0002-homework-placement.md) | Where homework lives | Homework | Accepted |
-| [0003](0003-homework-data-model.md) | Homework data model | Homework | Proposed (mostly answered) |
-| [0004](0004-homework-assignment-and-harness-free-mode.md) | When homework is assigned, and harness-free mode | Homework | Proposed (all answered) |
-| [0005](0005-homework-grading.md) | Grading against a rubric | Homework | Proposed (mostly answered) |
-| [0006](0006-homework-code-execution.md) | Running submitted code safely | Homework | Proposed (all answered) |
-| [0007](0007-homework-document-deliverables.md) | Math and document deliverables | Homework | Proposed (all answered) |
-| [0008](0008-homework-submission-storage.md) | Submission storage, size limits and backup | Homework | Proposed (mostly answered) |
-| [0009](0009-lecture-notes-data-model.md) | Lecture notes data model | Lecture notes | Proposed (mostly answered) |
-| [0010](0010-lecture-notes-ux.md) | Note-taking UX and imports | Lecture notes | Proposed (mostly answered) |
-| [0011](0011-transcript-acquisition.md) | Transcript acquisition | Lecture notes | Proposed (mostly answered) |
-| [0012](0012-notes-transcript-gap-analysis.md) | Comparing notes with the transcript | Lecture notes | Proposed (mostly answered) |
-| [0013](0013-lecture-notes-privacy-and-backup.md) | Privacy and backup for notes and transcripts | Lecture notes | Proposed |
+| [0003](0003-homework-data-model.md) | Homework data model | Homework | Accepted |
+| [0004](0004-homework-assignment-and-harness-free-mode.md) | When homework is assigned, and harness-free mode | Homework | Accepted |
+| [0005](0005-homework-grading.md) | Grading against a rubric | Homework | Accepted |
+| [0006](0006-homework-code-execution.md) | Running submitted code safely | Homework | Accepted |
+| [0007](0007-homework-document-deliverables.md) | Math and document deliverables | Homework | Accepted |
+| [0008](0008-homework-submission-storage.md) | Submission storage, size limits and backup | Homework | Accepted |
+| [0009](0009-lecture-notes-data-model.md) | Lecture notes data model | Lecture notes | Accepted |
+| [0010](0010-lecture-notes-ux.md) | Note-taking UX and imports | Lecture notes | Accepted |
+| [0011](0011-transcript-acquisition.md) | Transcript acquisition | Lecture notes | Accepted |
+| [0012](0012-notes-transcript-gap-analysis.md) | Comparing notes with the transcript | Lecture notes | Accepted |
+| [0013](0013-lecture-notes-privacy-and-backup.md) | Privacy and backup for notes and transcripts | Lecture notes | Accepted |

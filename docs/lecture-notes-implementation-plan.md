@@ -9,8 +9,8 @@ accepts the relevant ADRs ([`docs/adr/`](adr/README.md)) and approves this plan.
   like [`plugins/session-notes/`](../plugins/session-notes/README.md). Added to
   [`core-plugins.json`](../core-plugins.json), disabled by default. Data under
   `core-plugin-data/lecture-notes/` ([ADR-0009](adr/0009-lecture-notes-data-model.md)).
-- No host changes are needed for phases 1 and 2. Later phases use the shared host
-  proposals listed below.
+- Three of the shared [app changes](homework-implementation-plan.md#changes-to-the-app-itself)
+  are used here: file uploads, starting a teaching session with a prepared goal, and web search.
 
 ## What is reused
 
@@ -23,20 +23,15 @@ accepts the relevant ADRs ([`docs/adr/`](adr/README.md)) and approves this plan.
 | OCW fetch | Public-only fetching like [`safe-fetch.ts`](../src/agent/tools/safe-fetch.ts) (the plugin needs its own equivalent, since host modules are not a plugin API) | [ADR-0011](adr/0011-transcript-acquisition.md) |
 | Gap analysis | `ctx.workers` with `resultSchema`; Cheap or Strong slot | [`plugin-authoring.md`](plugin-authoring.md#result-oriented-workers-and-background-tools) |
 | Teach what I missed | `registerTools` for the teacher (read a lecture's gap report); a new session started from the lecture page | [`plugin-authoring.md`](plugin-authoring.md#existing-agents-and-content-renderers) |
-| Graph | Existing Graph → Extract files flow ([`components/notes-import.tsx`](../components/notes-import.tsx)), triggered by the learner | [`architecture.md`](architecture.md#notes-and-source-organization) |
-| Handwriting | Vision model slot through `ctx.inference` | [`architecture.md`](architecture.md#host-and-providers) |
+| Graph | Existing Graph → Extract files flow ([`components/notes-import.tsx`](../components/notes-import.tsx)), triggered by the learner. A plugin cannot open it with a document filled in (see the last section) | [`architecture.md`](architecture.md#notes-and-source-organization) |
 
-Shared host proposals (see the [homework plan](homework-implementation-plan.md#host-api-proposals-generic-to-offer-upstream)):
-plugin file uploads (audio, larger imports), DOCX conversion, and optionally `ctx.cacheDirectory`.
+Checked against the documented plugin API in upstream 0.9.3
+([`plugin-authoring.md`](plugin-authoring.md)): a plugin can open an existing session
+(`ctx.app.openSession(id)`) but cannot start one with a goal, and it cannot use the app's web
+search. Both are among the agreed app changes. Until they land, the learner pastes the goal or
+the course link by hand.
 
-Checked against upstream 0.9.3: the documented plugin API gives no access to the app's web
-search, so finding a course page also needs a host change.
-
-Also checked: a plugin can open an existing session
-(`ctx.app.openSession(id)`, [`plugin-authoring.md`](plugin-authoring.md)), but the
-documented plugin API has no call that **starts** a teaching session with a prepared goal.
-"Teach me what I missed" therefore needs a small host proposal, or a "copy this goal"
-action that the learner pastes into a new session.
+The fork must be synced to upstream first, because `plugins/session-notes/` exists only there.
 
 ## Phases
 
@@ -45,12 +40,12 @@ action that the learner pastes into a new session.
 2. **Transcripts by upload, or a description.** SRT, VTT, text and PDF parsing into cues; paste box;
    attribution fields; a description field for lectures without a transcript.
 3. **Gap analysis.** Outline worker (cached per transcript); comparison worker; report view
-   that states its basis (transcript or description); token estimate; teacher tool to read reports; "Teach me what I missed".
-4. **Open course material.** Web search for the course page with confirmation (needs the host
-   change above, else the learner pastes a link); link finder and download for official SRT and
-   PDF transcripts on `ocw.mit.edu` pages, with attribution.
-5. **Later, not v1:** handwriting and DOCX imports (open questions in
-   [ADR-0010](adr/0010-lecture-notes-ux.md)), and Parakeet for long audio.
+   that states its basis (transcript or description); token estimate; teacher tool to read
+   reports; "Teach me what I missed"; "Send notes to graph".
+4. **Open course material.** Web search for the course page with confirmation; link finder and
+   download for official SRT and PDF transcripts on `ocw.mit.edu` pages, with attribution.
+5. **Later, not v1:** handwriting and DOCX imports
+   ([ADR-0010](adr/0010-lecture-notes-ux.md)), and Parakeet for long audio.
 
 ## Risks
 
@@ -60,7 +55,7 @@ action that the learner pastes into a new session.
 - **False "missed" items** (paraphrase not recognised). Mitigation: two-pass outline and evidence quotes from both sides, so the learner can judge.
 - **Editor duplication** with session-notes. Mitigation: copy now, then propose a shared package upstream.
 - **Guessing without a transcript**: the report may list things this lecture never covered. Mitigation: the basis is always shown, and wording is "probably covered".
-- **Backup**: Parakeet model and audio must be excluded ([ADR-0013](adr/0013-lecture-notes-privacy-and-backup.md)).
+- **Backup**: original imports and the Parakeet model must be excluded ([ADR-0013](adr/0013-lecture-notes-privacy-and-backup.md)).
 
 ## Testing approach
 
@@ -70,3 +65,18 @@ action that the learner pastes into a new session.
 - Worker tests with a faux model transport: schema validation, chunk merge and de-duplication, idempotent report writes.
 - Browser fixture for the lecture page and editor (like `plugins/session-notes/tests/browser.mjs`).
 - Manual end-to-end in a disposable data directory, using an OCW lecture with an official SRT.
+
+## Details to confirm before building
+
+These have not been put to Roland as questions. Each has a suggestion, and none is decided.
+
+1. **Clickable times.** Suggested: when the lecture link is a YouTube link, a typed `[12:34]`
+   opens the video at that moment.
+2. **Side panel** with a lecture's notes during teaching sessions. Suggested: after v1.
+3. **Editor code.** Suggested: copy the session-notes editor first, and propose a shared
+   package upstream once both plugins are stable.
+4. **Sending notes to the graph.** Plugins cannot write to the graph, by design
+   ([non-goals](plugin-architecture.md#non-goals)). Suggested: one more small app change that
+   opens Graph → Extract files with the notes filled in, so the learner still confirms the
+   import. The alternative is a download button and a manual import.
+5. **Replacing a transcript.** Suggested: a new upload replaces the old one after a confirmation.

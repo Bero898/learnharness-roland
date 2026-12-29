@@ -1,7 +1,7 @@
 # 0012. Comparing notes with the transcript
 
-- Status: Proposed (main questions answered by Roland, 2026-12-29; three details open)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -109,25 +109,21 @@ d. **Flashcards**: indirectly, once the material is in the graph.
   before each run.
 - **Without a transcript**, the report works from the learner's description and says so
   (table above).
+- **Runs only on request.** Runs over 50,000 input tokens ask for an extra confirmation.
+- **Results: a + b.** The report stays with the lecture. A teaching session starts only when
+  the learner presses **"Teach me what I missed"**, and is then linked to the lecture.
+- **Graph (c):** only the learner's notes, and only when they press a button. The transcript
+  never goes into the graph. Flashcards (d) follow from the graph as usual.
 
-Still a recommendation:
-
-- Method **3**, with outline chunks done as in 2 for long transcripts, as a `ctx.workers`
-  task with a strict result schema. It runs only when the learner presses the button.
-- Results: **a + b** in v1. For **c**, a one-click "Send notes to graph" that hands off to
-  the existing Extract files flow. **d** follows from c.
+The method follows the recommendation: **3**, with outline chunks done as in 2 for long
+transcripts, as a `ctx.workers` task with a strict result schema.
 
 ## Consequences
 
 - The comparison sends notes, and the transcript or description, to the configured provider.
 - **b** needs a way for a plugin to start a teaching session with a prepared goal, which the
-  documented plugin API does not have ([plan](../lecture-notes-implementation-plan.md)).
-
-## Open questions
-
-1. ~~Sections and order~~ (answered).
-2. ~~Marking interesting parts~~ (answered: worked out from the notes, ⭐ optional).
-3. Should the transcript go into the knowledge graph, or only your notes? Recommended: only notes, and only when the learner asks. A full transcript adds material the learner may not have learned.
-4. Should a report suggest a teaching session by itself, or only when the learner presses "Teach me what I missed"? Recommended: only the button.
-5. ~~Model~~ (answered: Cheap by default).
-6. Should there be a size limit above which a run needs an extra confirmation? Recommended: yes, 50,000 input tokens, editable.
+  documented plugin API does not have. Roland agreed to this app change
+  ([plan](../lecture-notes-implementation-plan.md)).
+- **c** has a gap too. Plugins cannot write to the graph, and the documented API has no way to
+  open Graph → Extract files with a document filled in. How the button works is a detail to
+  confirm ([plan](../lecture-notes-implementation-plan.md#details-to-confirm-before-building)).

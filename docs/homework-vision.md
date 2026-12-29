@@ -1,9 +1,8 @@
 # Homework: product vision
 
-**Status:** Planning only. No implementation is authorized. Decisions are recorded as
-ADRs in [`docs/adr/`](adr/README.md). [ADR-0002](adr/0002-homework-placement.md) is
-accepted: a new `homework` **core plugin**, designed upstream-ready. Roland has answered
-most questions in ADRs 0003 to 0008; they stay **Proposed** until he accepts them.
+**Status:** Planning only. No implementation is authorized. The decisions are recorded in
+[ADRs 0002 to 0008](adr/README.md), all accepted by Roland. Homework is a new `homework`
+**core plugin**, designed upstream-ready.
 
 ## Why this belongs in LearnHarness
 
@@ -116,7 +115,8 @@ prober can read them in later sessions, through a read-only tool
 Submissions are stored as files in the plugin's data directory, not inside chat records.
 Every attempt's files are kept, at most 25 MiB per file and 50 MiB per submission by
 default. Sources and grades are backed up. Large or derived files (build outputs, rendered
-pages, converted text) live under `cache/`, which the backup must be told to skip
+pages, converted text, Office files and PDFs over 10 MiB) live in folders that the backup
+must be told to skip
 ([ADR-0008](adr/0008-homework-submission-storage.md)).
 
 ## What this first version should make possible

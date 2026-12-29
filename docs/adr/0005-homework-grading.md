@@ -1,7 +1,7 @@
 # 0005. Grading against a rubric
 
-- Status: Proposed (mostly answered by Roland, 2026-12-29; one question open)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0006 code execution](0006-homework-code-execution.md), [0007 documents](0007-homework-document-deliverables.md), [homework vision](../homework-vision.md)
 
@@ -66,7 +66,7 @@ Precedents in the codebase:
 - C4 doubles cost; useful as an opt-in for big assignments only.
 - D1 encourages iteration but can turn into test-driven guessing if tests are visible.
 
-## Decision outcome (Roland, 2026-12-21)
+## Decision outcome (Roland, 2026-12-21 to 2026-12-29)
 
 - **Rubric: A1**, analytic rubric with must-pass gates (for example "compiles").
 - **Grade scale: points out of 100**, summed from the per-criterion points, plus
@@ -110,16 +110,16 @@ with the first marked as the recorded one.
   brief, so in that case the tests are written at acceptance.
 - A **reference solution** is used when it helps grading.
 - To keep them out of reach before the attempt is done, **neither the solution nor any
-  hidden test exists before the first submission**. At the first grading a separate worker writes them from the
-  brief and rubric only (it never sees the submission, so the tests are not fitted to
-  it). They are then frozen for later attempts.
+  hidden test exists before the first submission**. At the first grading a separate worker
+  writes them from the brief and rubric only (it never sees the submission, so the tests
+  are not fitted to it). They are then frozen for later attempts.
 - They are shown only when the learner presses a button, **"Show solution and tests"**
   (Roland, 2026-12-29). It appears after the first grade. Nothing is revealed
   automatically, so the learner can keep making attempts without help for as long as they
-  like. Proposed: attempts are still allowed after pressing it, and are marked as made
-  with the solution known.
+  like. Whether attempts are still possible after pressing it is a detail to confirm
+  ([homework plan](../homework-implementation-plan.md#details-to-confirm-before-building)).
 - Setting "Protect solutions and hidden tests", **on** by default: they are stored in
-  a file the agents' file tools refuse to read and that is excluded from backup
+  a folder the agents' file tools refuse to read and that is excluded from backup
   ([ADR-0008](0008-homework-submission-storage.md)). Off stores them as normal,
   backed-up plugin files.
 - Limit, stated plainly: the agents' read-only file tools default to the whole home
@@ -144,17 +144,11 @@ reason are logged on the grade.
 
 - Grades carry the model id and prompt version, the rubric is frozen at acceptance, and
   tests and the solution are frozen at the first grading: re-grading is reproducible.
-- "Protected" storage needs the agents' sensitive-path guard to cover a homework file.
-  Today it refuses only a file named `credentials.json` directly in the plugin's data
-  folder ([`docs/plugin-authoring.md`](../plugin-authoring.md#backend-and-data)). The
-  sandbox's default backup ignore list skips `*credentials.json*` too, so one such file
-  meets both needs without a host change. See open question 2.
+- "Protected" storage needs a small app change (agreed by Roland): the guard on the agents'
+  file tools must also refuse a plugin's `protected/` folder. Today it refuses only a file
+  named `credentials.json` directly in the plugin's data folder
+  ([`docs/plugin-authoring.md`](../plugin-authoring.md#backend-and-data)). The backup must be
+  told to skip `protected/` as well ([ADR-0008](0008-homework-submission-storage.md)).
 - Anything not backed up is lost with the data volume. Protected solutions and tests would
   then have to be written again, and could differ from the ones used for earlier attempts.
 - Every grade discussion turn is a model call on the grading slot.
-
-## Open questions
-
-1. ~~Grade twice (C4)~~ (answered: left out of v1).
-2. Protected storage: (a) propose upstream that the guard also refuse a plugin-declared "protected" folder, or (b) reuse the credentials naming convention as a stopgap. Recommended: (a), with (b) only until it lands.
-3. ~~When hidden tests and the solution are shown~~ (answered: when the learner presses a button for it).

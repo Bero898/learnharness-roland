@@ -1,7 +1,7 @@
 # 0010. Note-taking UX and imports
 
-- Status: Proposed (mostly answered by Roland, 2026-12-29; two questions open)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -107,25 +107,14 @@ Reusable pieces:
 What follows from having no player:
 
 - No timestamp hotkey (B1). Timestamps are **B2**: the learner may type a time such as
-  `12:34`, and nothing requires it. Proposed: when the link is a YouTube link, a typed
-  `[12:34]` becomes clickable and opens the video at that moment.
+  `12:34`, and nothing requires it. Making typed times clickable is a detail to confirm
+  ([lecture notes plan](../lecture-notes-implementation-plan.md#details-to-confirm-before-building)).
 - Notes usually have no times, so the comparison must work by topic
   ([0012](0012-notes-transcript-gap-analysis.md)).
 - No Google scripts load inside LearnHarness, and videos that forbid embedding are no problem.
 
-Still a recommendation:
+Import formats: **C1 and C2** (Markdown, text, PDF) in v1. **C3** (photos of handwritten
+notes) and **C4** (DOCX) come later.
 
-- Imports **C1 and C2** (Markdown, text, PDF) in v1, **C3** (handwriting) later, and
-  **C4** (DOCX) when the host can convert it.
-- **A3** as a secondary "open this lecture's notes" panel during teaching sessions.
-- Reuse the session-notes editor by **copying it at first**, then proposing a shared
-  editor package upstream once both plugins are stable.
-
-## Open questions
-
-1. ~~Embedding YouTube~~ (answered: no, link only).
-2. ~~Timestamp format~~ (follows: optional, typed as `[12:34]`).
-3. ~~One notes document or several~~ (answered: one per lecture).
-4. ~~Imports~~ (answered: separate documents).
-5. Handwritten notes: wanted in v1? Each page costs a vision-model call, and the learner reviews the transcription before it is saved.
-6. DOCX imports: wanted in v1? They need a converter in the app itself.
+A side panel for lecture notes during teaching sessions (A3), and copying the session-notes
+editor versus sharing it, are also details to confirm in the same plan.

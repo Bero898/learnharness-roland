@@ -1,7 +1,7 @@
 # 0009. Lecture notes data model
 
-- Status: Proposed (mostly answered by Roland, 2026-12-29; two questions open)
-- Date: 2026-12-21
+- Status: Accepted
+- Date: 2026-12-29
 - Deciders: Roland
 - Related: [0010 UX](0010-lecture-notes-ux.md), [0011 transcripts](0011-transcript-acquisition.md), [0012 gap analysis](0012-notes-transcript-gap-analysis.md), [0013 privacy and backup](0013-lecture-notes-privacy-and-backup.md), [lecture notes vision](../lecture-notes-vision.md)
 
@@ -33,7 +33,7 @@ What exists:
   `POST /api/graph/import`. Plugins cannot write to the graph programmatically
   ("no programmable core-data writes", [`docs/plugin-architecture.md`](../plugin-architecture.md#non-goals)).
 
-## Proposed shape (for discussion)
+## Shape of the records
 
 ```ts
 interface Course {            // optional grouping
@@ -51,21 +51,21 @@ interface Lecture {
   title: string;
   video?: { url: string };    // a link only; the video plays outside the app (ADR-0010)
   description?: string;       // learner's summary of objectives and content, used without a transcript (ADR-0012)
-  transcripts: TranscriptRef[];          // see ADR-0011 open question 3
+  transcript?: TranscriptRef; // at most one (ADR-0011)
   sessionIds: string[];       // teaching/practice sessions about this lecture
-  status: "planned" | "watching" | "watched";
+  status: "planned" | "watching" | "watched";   // a label the learner sets by hand
   createdAt: string; updatedAt: string;
 }
 
 interface TranscriptRef {
   id: string;
-  origin: "upload" | "ocw" | "asr";
+  origin: "upload" | "ocw";
   sourceUrl?: string; licence?: string; retrievedAt: string;   // attribution
   format: "srt" | "vtt" | "text" | "pdf-text";
   file: string;               // relative path of the normalized transcript
 }
 // Transcript file (normalized): ordered cues
-interface Cue { startSec: number; endSec?: number; text: string }
+interface Cue { startSec?: number; endSec?: number; text: string }   // plain text and PDF have no times
 
 // Notes: one Markdown document per lecture that only the learner edits, plus one
 // separate Markdown document per import (ADR-0010).
@@ -77,8 +77,8 @@ Storage layout under `core-plugin-data/lecture-notes/`:
 courses.json                  # Course[] + Lecture[] index (versioned, atomic write)
 lectures/<lectureId>/notes.md
 lectures/<lectureId>/imported/<importId>.md            # each import, converted; never merged into notes.md
-lectures/<lectureId>/transcripts/<transcriptId>.json   # Cue[]
-lectures/<lectureId>/imports/…                         # original imported files (ADR-0013 decides backup)
+lectures/<lectureId>/transcript.json                   # Cue[]
+local/<lectureId>/…                                    # original imported files, not backed up (ADR-0013)
 lectures/<lectureId>/analyses/<analysisId>.json        # gap analysis results (ADR-0012)
 ```
 
@@ -132,20 +132,13 @@ lectures/<lectureId>/analyses/<analysisId>.json        # gap analysis results (A
 - A lecture holds only a **link** to its video, and an optional **description** written by
   the learner for lectures without a transcript ([0012](0012-notes-transcript-gap-analysis.md)).
 - No resume point, because the app does not play the video.
-
-Still a recommendation: lectures link to sessions by id (`sessionIds`), so sessions about
-what was missed show up on the lecture page.
+- A lecture has at most **one transcript**, and a planned / watching / watched label that the
+  learner sets by hand.
+- A session started with "Teach me what I missed" is linked to the lecture (`sessionIds`)
+  and shows up on its page.
 
 ## Consequences
 
 - The plugin owns a small versioned JSON index and per-lecture folders.
 - Graph integration is an explicit step (see [0012](0012-notes-transcript-gap-analysis.md)),
   not automatic.
-
-## Open questions
-
-1. ~~Courses or tags~~ (answered: courses, optional).
-2. ~~More than one course per lecture~~ (answered: no).
-3. Should a lecture have a planned / watching / watched status that the learner sets by hand?
-4. Should a lecture link to teaching sessions automatically (when a session is started from the lecture page) and/or manually?
-5. ~~Naming~~ (answered: Course and Lecture).
