@@ -74,7 +74,7 @@ Each of these has a default in settings and can be changed per assignment:
 | Difficulty | chosen in settings |
 | When the rubric is shown | after the first submission |
 | Resubmissions | 2, up to unlimited |
-| Hide tests until the homework is finished | on |
+| Hide tests until I ask for them | on |
 
 Plugin-wide settings: the node threshold (3), final project offers (on), protection of
 solutions and hidden tests (on), the grading model (Strong), run limits, and size caps.
@@ -101,7 +101,8 @@ given. If the grader agrees it misjudged something, it changes the grade and log
 
 **Grades are not the point.** The first attempt's grade is the recorded one, because it
 shows what the learner came up with without help. Later attempts are for learning: they
-are graded too, and every grade stays visible.
+are graded too, and every grade stays visible. A "Show solution and tests" button appears
+after the first grade, and nothing is revealed until the learner presses it.
 
 ## Keep knowledge and learner evidence separate
 

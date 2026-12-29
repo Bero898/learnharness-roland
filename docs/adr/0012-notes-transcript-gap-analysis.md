@@ -1,6 +1,6 @@
 # 0012. Comparing notes with the transcript
 
-- Status: Proposed
+- Status: Proposed (no-transcript fallback chosen by Roland, 2026-12-29; questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
@@ -50,11 +50,27 @@ roughly 10,000 to 16,000 tokens. Notes are usually much shorter.
 
 ### Output
 
-- `missed`: topics in the lecture, absent from the notes, with time ranges and a short quote.
+- `missed`: topics in the lecture, absent from the notes, with a short quote, and time ranges when the transcript has them.
 - `captured`: topics in both, with a note excerpt.
 - `emphasis`: what the notes dwell on, or mark as interesting, compared to lecture time spent.
 - `errors`: statements in the notes that contradict the lecture.
 - `followUps`: questions to ask or practise.
+
+### Without a transcript (added by Roland, 2026-12-29)
+
+When no transcript exists, the learner describes the lecture's objectives and content in
+general terms. The agent works out what such a lecture should cover and gives feedback on the
+notes against that, as it would for a normal lecture.
+
+Every report therefore records its **basis**, and the UI shows it:
+
+| Basis | "Missed" means |
+| --- | --- |
+| `transcript` | the lecture said it, and the notes don't have it (with a quote) |
+| `description` | a lecture on this topic would be expected to cover it, and the notes don't have it (no quote, worded as "probably covered") |
+
+With a `description` basis there are no time ranges, no measure of lecture time spent on a
+topic, and `errors` are checked against general knowledge rather than against the lecture.
 
 ### Where results go
 

@@ -1,6 +1,6 @@
 # 0011. Transcript acquisition
 
-- Status: Proposed
+- Status: Proposed (order and no-transcript fallback chosen by Roland, 2026-12-29; questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0012 gap analysis](0012-notes-transcript-gap-analysis.md), [0013 privacy and backup](0013-lecture-notes-privacy-and-backup.md), [lecture notes vision](../lecture-notes-vision.md)
@@ -60,6 +60,7 @@ These are not mutually exclusive. The question is which ones to build, and in wh
 3. **Local ASR with Parakeet** on an audio or video file the learner uploads.
 4. **YouTube captions** through any route (Data API or scraping).
 5. **Gemini video understanding** as an optional provider.
+6. **No transcript**: the learner describes the lecture, and the comparison works from that (added by Roland, 2026-12-29).
 
 ## Pros and cons of the options
 
@@ -95,7 +96,16 @@ These are not mutually exclusive. The question is which ones to build, and in wh
 - Good, because it is official and needs no download.
 - Bad, because it adds a second provider and key, sends the video to Google, and is preview-only.
 
+### 6. Description by the learner
+
+- Good, because it works for every lecture and raises no terms or licence question.
+- Bad, because the app then knows only what such a lecture *usually* covers, not what this one said. The report must say so ([0012](0012-notes-transcript-gap-analysis.md)).
+
 ## Recommendation
+
+Roland chose the overall order on 2026-12-29: use the lecture's own open material when it
+is an open course or one that can be found, and otherwise ask the learner to describe the
+lecture's objectives and content (**option 6**). The rest is still a recommendation:
 
 - Phase 1: **option 1 (upload)** with SRT, VTT, plain text, Markdown and PDF, plus a "paste transcript" box.
 - Phase 2: **option 2 (OCW fetch)** for `ocw.mit.edu` resource URLs only.
@@ -107,5 +117,5 @@ These are not mutually exclusive. The question is which ones to build, and in wh
 1. Do you accept rejecting all YouTube caption routes, including libraries that "usually work"? This is a legal and ToS choice, so it's yours.
 2. For Parakeet: is a separate long-audio pipeline (ffmpeg in the image, chunked background job, a larger upload limit) worth building, or is upload-only enough for v1?
 3. Should a lecture hold **several transcripts** (for example OCW SRT and a Parakeet run), with one marked primary, or exactly one?
-4. Should the OCW fetch be a button in the lecture view (deterministic code), or an agent tool that the researcher can call?
+4. How does the app find a lecture's open material? (a) Only from an OCW link the learner pastes, or (b) also by searching the web for the course page and showing what it found, with source and licence, for the learner to confirm. Recommended: (b) for finding, but automatic download only from OCW, whose terms are checked above.
 5. Should attribution (source URL, licence, retrieval date) be stored and shown with every fetched transcript? Recommended: yes, because CC BY-NC-SA requires attribution when sharing.

@@ -1,6 +1,6 @@
 # 0009. Lecture notes data model
 
-- Status: Proposed
+- Status: Proposed (mostly answered by Roland, 2026-12-29; two questions open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0010 UX](0010-lecture-notes-ux.md), [0011 transcripts](0011-transcript-acquisition.md), [0012 gap analysis](0012-notes-transcript-gap-analysis.md), [0013 privacy and backup](0013-lecture-notes-privacy-and-backup.md), [lecture notes vision](../lecture-notes-vision.md)
@@ -49,11 +49,11 @@ interface Lecture {
   courseId?: string;          // lectures may stand alone
   number?: number;            // ordering inside a course
   title: string;
-  video?: { url: string; provider: "youtube" | "ocw" | "other"; videoId?: string; durationSec?: number };
+  video?: { url: string };    // a link only; the video plays outside the app (ADR-0010)
+  description?: string;       // learner's summary of objectives and content, used without a transcript (ADR-0012)
   transcripts: TranscriptRef[];          // see ADR-0011 open question 3
   sessionIds: string[];       // teaching/practice sessions about this lecture
   status: "planned" | "watching" | "watched";
-  watchedUntilSec?: number;   // resume point (only if the player can report it)
   createdAt: string; updatedAt: string;
 }
 
@@ -67,8 +67,8 @@ interface TranscriptRef {
 // Transcript file (normalized): ordered cues
 interface Cue { startSec: number; endSec?: number; text: string }
 
-// Notes: one Markdown document per lecture, like session-notes,
-// optionally with timestamp anchors (ADR-0010), plus imported originals.
+// Notes: one Markdown document per lecture that only the learner edits, plus one
+// separate Markdown document per import (ADR-0010).
 ```
 
 Storage layout under `core-plugin-data/lecture-notes/`:
@@ -76,6 +76,7 @@ Storage layout under `core-plugin-data/lecture-notes/`:
 ```
 courses.json                  # Course[] + Lecture[] index (versioned, atomic write)
 lectures/<lectureId>/notes.md
+lectures/<lectureId>/imported/<importId>.md            # each import, converted; never merged into notes.md
 lectures/<lectureId>/transcripts/<transcriptId>.json   # Cue[]
 lectures/<lectureId>/imports/…                         # original imported files (ADR-0013 decides backup)
 lectures/<lectureId>/analyses/<analysisId>.json        # gap analysis results (ADR-0012)
@@ -120,11 +121,20 @@ lectures/<lectureId>/analyses/<analysisId>.json        # gap analysis results (A
 - Good, because session-notes would work unchanged.
 - Bad, because a session is a conversation with the teacher; watching a video is not, and one lecture can span several sessions.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-Option 1, with `courseId` optional so a one-off lecture needs no course.
-Lectures link to sessions by id (`sessionIds`), so "teach me what I missed"
-sessions show up on the lecture page.
+- **Option 1**, Course → Lecture, with ordered lectures. `courseId` is optional, so a
+  one-off lecture needs no course. A lecture belongs to **at most one** course.
+- **Names in the UI:** "Course" and "Lecture".
+- **One notes document per lecture**, however many days it takes to watch.
+- **Imports stay separate** documents beside it, so an import never changes what the
+  learner wrote. The comparison reads all of them.
+- A lecture holds only a **link** to its video, and an optional **description** written by
+  the learner for lectures without a transcript ([0012](0012-notes-transcript-gap-analysis.md)).
+- No resume point, because the app does not play the video.
+
+Still a recommendation: lectures link to sessions by id (`sessionIds`), so sessions about
+what was missed show up on the lecture page.
 
 ## Consequences
 
@@ -134,8 +144,8 @@ sessions show up on the lecture page.
 
 ## Open questions
 
-1. Do you want courses at all, or flat lectures with tags (option 2)?
-2. Can one lecture belong to more than one course (for example a lecture reused across playlists)? Recommended: no.
-3. Should "watched" status and a resume point be tracked, or is that out of scope?
+1. ~~Courses or tags~~ (answered: courses, optional).
+2. ~~More than one course per lecture~~ (answered: no).
+3. Should a lecture have a planned / watching / watched status that the learner sets by hand?
 4. Should a lecture link to teaching sessions automatically (when a session is started from the lecture page) and/or manually?
-5. Naming: "Course" and "Lecture" in the UI, or something broader such as "Series" and "Video", since not everything is a university lecture?
+5. ~~Naming~~ (answered: Course and Lecture).

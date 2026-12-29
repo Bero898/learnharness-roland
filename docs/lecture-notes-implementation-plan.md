@@ -38,13 +38,13 @@ action that the learner pastes into a new session.
 ## Phases
 
 1. **Courses, lectures and notes.** Index and records; lecture page with the editor;
-   manual timestamps; Markdown, text and PDF import.
-2. **Transcripts by upload.** SRT, VTT, text and PDF parsing into cues; paste box; attribution fields.
+   Markdown, text and PDF import as separate documents.
+2. **Transcripts by upload, or a description.** SRT, VTT, text and PDF parsing into cues; paste box;
+   attribution fields; a description field for lectures without a transcript.
 3. **Gap analysis.** Outline worker (cached per transcript); comparison worker; report view
-   with time links; token estimate; teacher tool to read reports; "Teach me what I missed".
-4. **Player and timestamps.** Embedded YouTube IFrame player (privacy-enhanced) and the timestamp hotkey; OCW embed where possible.
-5. **OCW fetch.** Link finder for official SRT and PDF transcripts on `ocw.mit.edu` pages.
-6. **Optional: handwriting and DOCX imports**, then **Parakeet** for long audio (needs ffmpeg in the image, chunking, the upload API and backup exclusions).
+   that states its basis (transcript or description); token estimate; teacher tool to read reports; "Teach me what I missed".
+4. **OCW fetch.** Link finder for official SRT and PDF transcripts on `ocw.mit.edu` pages.
+5. **Optional: handwriting and DOCX imports**, then **Parakeet** for long audio (needs ffmpeg in the image, chunking, the upload API and backup exclusions).
 
 ## Risks
 
@@ -53,7 +53,7 @@ action that the learner pastes into a new session.
 - **Cost of long transcripts.** Mitigation: cached outline, on-demand runs, estimates, a configurable cap.
 - **False "missed" items** (paraphrase not recognised). Mitigation: two-pass outline and evidence quotes from both sides, so the learner can judge.
 - **Editor duplication** with session-notes. Mitigation: copy now, then propose a shared package upstream.
-- **Embedding privacy** (Google scripts in the app). Mitigation: privacy-enhanced mode, opt-in.
+- **Guessing without a transcript**: the report may list things this lecture never covered. Mitigation: the basis is always shown, and wording is "probably covered".
 - **Backup**: Parakeet model and audio must be excluded ([ADR-0013](adr/0013-lecture-notes-privacy-and-backup.md)).
 
 ## Testing approach
@@ -62,5 +62,5 @@ action that the learner pastes into a new session.
   session-notes tests), SRT, VTT and YouTube-panel paste parsing (including malformed input),
   timestamp parsing, OCW link extraction on saved fixture pages (no live network in tests).
 - Worker tests with a faux model transport: schema validation, chunk merge and de-duplication, idempotent report writes.
-- Browser fixture for the lecture page and editor (like `plugins/session-notes/tests/browser.mjs`), with the YouTube player mocked.
+- Browser fixture for the lecture page and editor (like `plugins/session-notes/tests/browser.mjs`).
 - Manual end-to-end in a disposable data directory, using an OCW lecture with an official SRT.

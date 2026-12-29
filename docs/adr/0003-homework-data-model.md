@@ -44,9 +44,10 @@ interface Assignment {
   protected?: {                     // ADR-0005: written at the first grading, then frozen
     ref: string;                    // key of the protected record (reference solution, hidden tests)
     createdAt: string;
+    shownAt?: string;               // set when the learner presses "Show solution and tests"
   };
   policy: {
-    rubricVisibility: "immediately" | "afterFirstSubmission" | { afterSubmissions: number } | "whenFinished";
+    rubricVisibility: "immediately" | "afterFirstSubmission" | { afterSubmissions: number } | "withSolution";
     resubmissions: number | "unlimited";
     hideTests: boolean;
     due?: string;                   // optional, added by the learner

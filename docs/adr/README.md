@@ -96,8 +96,8 @@ supersedes the old one, and update only the old one's status line.
 | [0006](0006-homework-code-execution.md) | Running submitted code safely | Homework | Proposed (all answered) |
 | [0007](0007-homework-document-deliverables.md) | Math and document deliverables | Homework | Proposed (all answered) |
 | [0008](0008-homework-submission-storage.md) | Submission storage, size limits and backup | Homework | Proposed (mostly answered) |
-| [0009](0009-lecture-notes-data-model.md) | Lecture notes data model | Lecture notes | Proposed |
-| [0010](0010-lecture-notes-ux.md) | Note-taking UX and imports | Lecture notes | Proposed |
-| [0011](0011-transcript-acquisition.md) | Transcript acquisition | Lecture notes | Proposed |
-| [0012](0012-notes-transcript-gap-analysis.md) | Comparing notes with the transcript | Lecture notes | Proposed |
+| [0009](0009-lecture-notes-data-model.md) | Lecture notes data model | Lecture notes | Proposed (mostly answered) |
+| [0010](0010-lecture-notes-ux.md) | Note-taking UX and imports | Lecture notes | Proposed (mostly answered) |
+| [0011](0011-transcript-acquisition.md) | Transcript acquisition | Lecture notes | Proposed (partly answered) |
+| [0012](0012-notes-transcript-gap-analysis.md) | Comparing notes with the transcript | Lecture notes | Proposed (partly answered) |
 | [0013](0013-lecture-notes-privacy-and-backup.md) | Privacy and backup for notes and transcripts | Lecture notes | Proposed |

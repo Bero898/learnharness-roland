@@ -1,6 +1,6 @@
 # 0005. Grading against a rubric
 
-- Status: Proposed (mostly answered by Roland, 2026-12-29; two questions open)
+- Status: Proposed (mostly answered by Roland, 2026-12-29; one question open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0003 data model](0003-homework-data-model.md), [0006 code execution](0006-homework-code-execution.md), [0007 documents](0007-homework-document-deliverables.md), [homework vision](../homework-vision.md)
@@ -87,7 +87,7 @@ assignment, changeable until the rubric has been shown:
 | Immediately | with the brief |
 | After the first submission (default) | with the first grade |
 | After N submissions | with the Nth grade |
-| When the homework is finished | at the end |
+| With the solution | when the learner asks for the solution |
 
 The rubric is still **committed at acceptance**, so grading cannot move the goalposts.
 
@@ -105,14 +105,19 @@ with the first marked as the recorded one.
 
 ### Hidden tests and the reference solution
 
-- Hidden tests are **allowed**. Setting "Hide tests until the homework is finished", **on**
+- Hidden tests are **allowed**. Setting "Hide tests until I ask for them", **on**
   by default, with a per-assignment override. Off makes every test visible with the
   brief, so in that case the tests are written at acceptance.
 - A **reference solution** is used when it helps grading.
 - To keep them out of reach before the attempt is done, **neither the solution nor any
   hidden test exists before the first submission**. At the first grading a separate worker writes them from the
   brief and rubric only (it never sees the submission, so the tests are not fitted to
-  it). They are then frozen for later attempts and revealed when the homework is finished (open question 3).
+  it). They are then frozen for later attempts.
+- They are shown only when the learner presses a button, **"Show solution and tests"**
+  (Roland, 2026-12-29). It appears after the first grade. Nothing is revealed
+  automatically, so the learner can keep making attempts without help for as long as they
+  like. Proposed: attempts are still allowed after pressing it, and are marked as made
+  with the solution known.
 - Setting "Protect solutions and hidden tests", **on** by default: they are stored in
   a file the agents' file tools refuse to read and that is excluded from backup
   ([ADR-0008](0008-homework-submission-storage.md)). Off stores them as normal,
@@ -152,4 +157,4 @@ reason are logged on the grade.
 
 1. ~~Grade twice (C4)~~ (answered: left out of v1).
 2. Protected storage: (a) propose upstream that the guard also refuse a plugin-declared "protected" folder, or (b) reuse the credentials naming convention as a stopgap. Recommended: (a), with (b) only until it lands.
-3. When are the hidden tests and the solution shown? The recorded grade is fixed at the first attempt, but showing them then would give away the answers for later attempts. Recommended: when the learner presses "Finish homework" or the attempts run out.
+3. ~~When hidden tests and the solution are shown~~ (answered: when the learner presses a button for it).

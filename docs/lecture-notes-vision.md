@@ -21,7 +21,7 @@ fell through the cracks, and the teacher can pick it up with the normal one-step
 
 ## The central model: course, lecture, notes, transcript
 
-> Course (optional) → Lecture (video link, source) → My notes (Markdown, timestamped) + Transcript(s) → Gap reports
+> Course (optional) → Lecture (link) → My notes + imported notes (Markdown) + Transcript or description → Gap reports
 
 Details in [ADR-0009](adr/0009-lecture-notes-data-model.md). A lecture can be watched
 over several sittings and discussed in several teaching sessions; it links to those
@@ -29,12 +29,11 @@ sessions by id.
 
 ## Taking notes
 
-Proposed ([ADR-0010](adr/0010-lecture-notes-ux.md)): a lecture page with an embedded
-player (YouTube's official IFrame API, privacy-enhanced mode) beside a Markdown editor
-derived from Session Notes ([`plugins/session-notes/`](../plugins/session-notes/README.md)).
-A hotkey inserts the current video time as a timestamp, which later aligns notes with the
-transcript. Notes made elsewhere can be imported: Markdown and text, PDF, and later
-photos of handwritten notes (read by the vision model, then reviewed by the learner) and DOCX.
+Chosen by Roland ([ADR-0010](adr/0010-lecture-notes-ux.md)): the app keeps it simple and
+stores only a **link** to the video, which plays elsewhere. The lecture page has a Markdown
+editor derived from Session Notes ([`plugins/session-notes/`](../plugins/session-notes/README.md)),
+with **one notes document per lecture**. Notes made elsewhere can be imported (Markdown, text
+and PDF first). Each import stays a separate document, so it never changes what the learner wrote.
 
 ## Transcripts, without breaking anyone's terms
 
@@ -45,6 +44,9 @@ Proposed ([ADR-0011](adr/0011-transcript-acquisition.md)):
    under CC BY-NC-SA 4.0.
 3. Optionally, transcribe audio the learner legitimately has, using the local Parakeet model.
 
+When there is no transcript, the learner **describes the lecture's objectives and content**
+instead, and the feedback is based on what such a lecture should cover (chosen by Roland).
+
 YouTube captions are **not** fetched: the official API allows caption download only to
 users who can edit the video, and scraping is forbidden by YouTube's Terms of Service.
 That is a decision for the human, presented in ADR-0011.
@@ -52,9 +54,10 @@ That is a decision for the human, presented in ADR-0011.
 ## The gap analysis
 
 On request, a background task outlines the transcript (once) and compares the outline
-with the notes, producing missed topics with time ranges, captured topics, emphasis,
+with the notes, producing missed topics, captured topics, emphasis,
 possible errors in the notes, and follow-up questions
-([ADR-0012](adr/0012-notes-transcript-gap-analysis.md)). The token estimate is shown before it runs.
+([ADR-0012](adr/0012-notes-transcript-gap-analysis.md)). Without a transcript the report
+says so, and lists what was *probably* covered rather than what was said. The token estimate is shown before it runs.
 From the report, **"Teach me what I missed"** starts an ordinary teaching session whose
 goal is the missed material. Notes can be sent to the knowledge graph through the
 existing Graph → Extract files flow, and flashcards follow from the graph as usual.
@@ -75,13 +78,13 @@ gap analysis sends notes and transcript text to the configured model provider.
 ## What this first version should make possible
 
 - Create a course and lectures with video links.
-- Take timestamped notes beside the video, or import them.
-- Upload or paste a transcript, or fetch it from OCW.
+- Take notes on the lecture page, or import them.
+- Upload or paste a transcript, fetch it from OCW, or describe the lecture.
 - Run a gap analysis and start a teaching session on what was missed.
 
 ## Out of scope for v1
 
-- Any YouTube caption or audio download.
+- Any YouTube caption or audio download, and playing videos inside the app.
 - Automatic analysis without a button press.
 - Sharing notes or transcripts with anyone.
 
