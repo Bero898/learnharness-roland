@@ -1,6 +1,6 @@
 # Homework: product vision
 
-**Status:** Planning only. No implementation is authorized. The decisions are recorded in
+**Status:** Approved (2026-12-29), not built yet. The decisions are recorded in
 [ADRs 0002 to 0008](adr/README.md), all accepted by Roland. Homework is a new `homework`
 **core plugin**, designed upstream-ready.
 

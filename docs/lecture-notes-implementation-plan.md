@@ -1,7 +1,7 @@
 # Lecture notes: implementation plan
 
-**Not authorized.** This plan is for review. Implementation starts only after the human
-accepts the relevant ADRs ([`docs/adr/`](adr/README.md)) and approves this plan.
+**Approved by Roland (2026-12-29)**, to be built before homework. Each phase is its own pull
+request. Phase 1 is built. The decisions are in [`docs/adr/`](adr/README.md).
 
 ## Package and host boundary
 
@@ -31,7 +31,7 @@ Checked against the documented plugin API in upstream 0.9.3
 search. Both are among the agreed app changes. Until they land, the learner pastes the goal or
 the course link by hand.
 
-The fork must be synced to upstream first, because `plugins/session-notes/` exists only there.
+The fork was synced to upstream 0.9.3 on 2026-12-29, which added `plugins/session-notes/`.
 
 ## Phases
 
@@ -66,17 +66,41 @@ The fork must be synced to upstream first, because `plugins/session-notes/` exis
 - Browser fixture for the lecture page and editor (like `plugins/session-notes/tests/browser.mjs`).
 - Manual end-to-end in a disposable data directory, using an OCW lecture with an official SRT.
 
-## Details to confirm before building
+<a id="details-to-confirm-before-building"></a>
 
-These have not been put to Roland as questions. Each has a suggestion, and none is decided.
+## Details settled before building
 
-1. **Clickable times.** Suggested: when the lecture link is a YouTube link, a typed `[12:34]`
-   opens the video at that moment.
-2. **Side panel** with a lecture's notes during teaching sessions. Suggested: after v1.
-3. **Editor code.** Suggested: copy the session-notes editor first, and propose a shared
-   package upstream once both plugins are stable.
+Roland accepted these suggestions together when approving the plan (2026-12-29).
+
+1. **Clickable times.** When the lecture link is a YouTube link, a typed `[12:34]` opens the
+   video at that moment.
+2. **Side panel** with a lecture's notes during teaching sessions: after v1.
+3. **Editor code.** Copy the session-notes editor first, and propose a shared package upstream
+   once both plugins are stable.
 4. **Sending notes to the graph.** Plugins cannot write to the graph, by design
-   ([non-goals](plugin-architecture.md#non-goals)). Suggested: one more small app change that
-   opens Graph → Extract files with the notes filled in, so the learner still confirms the
-   import. The alternative is a download button and a manual import.
-5. **Replacing a transcript.** Suggested: a new upload replaces the old one after a confirmation.
+   ([non-goals](plugin-architecture.md#non-goals)). One more small app change opens
+   Graph → Extract files with the notes filled in, so the learner still confirms the import.
+5. **Replacing a transcript.** A new upload replaces the old one after a confirmation.
+
+## Phase 1 as built
+
+- The index also lists each lecture's imports: `imports: { id, name, importedAt, notices }[]`.
+  [ADR-0009](adr/0009-lecture-notes-data-model.md) did not say where these are kept.
+- Original imported files are **not kept yet**. Storing them under `local/` needs the file
+  uploads app change, which has not been built.
+- Saving uses the app's `ctx.storage.withWriteScope`, which did not exist when the plan was
+  written. It still checks the revision and replaces the file atomically.
+- Notes and each converted import can be at most 2 MiB of text.
+
+Two choices came up while building. They are built as suggested, and **Roland has not
+confirmed them yet**:
+
+1. Deleting a lecture asks first, then permanently deletes its notes and imports. Deleting a
+   course keeps its lectures, without a course.
+2. Imported documents can be read and removed in the app, but not edited.
+
+## To decide in phase 3
+
+Upstream 0.9.3 lets a plugin add its own kind of teaching session (`registerSessionKind`,
+[`plugin-authoring.md`](plugin-authoring.md#session-kinds-and-records)). That could cover "Teach me what I missed"
+without the app change for starting a session with a prepared goal. It has not been tried.
