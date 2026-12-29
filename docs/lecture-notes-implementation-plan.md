@@ -29,7 +29,10 @@ accepts the relevant ADRs ([`docs/adr/`](adr/README.md)) and approves this plan.
 Shared host proposals (see the [homework plan](homework-implementation-plan.md#host-api-proposals-generic-to-offer-upstream)):
 plugin file uploads (audio, larger imports), DOCX conversion, and optionally `ctx.cacheDirectory`.
 
-Checked against upstream 0.9.3: a plugin can open an existing session
+Checked against upstream 0.9.3: the documented plugin API gives no access to the app's web
+search, so finding a course page also needs a host change.
+
+Also checked: a plugin can open an existing session
 (`ctx.app.openSession(id)`, [`plugin-authoring.md`](plugin-authoring.md)), but the
 documented plugin API has no call that **starts** a teaching session with a prepared goal.
 "Teach me what I missed" therefore needs a small host proposal, or a "copy this goal"
@@ -43,8 +46,11 @@ action that the learner pastes into a new session.
    attribution fields; a description field for lectures without a transcript.
 3. **Gap analysis.** Outline worker (cached per transcript); comparison worker; report view
    that states its basis (transcript or description); token estimate; teacher tool to read reports; "Teach me what I missed".
-4. **OCW fetch.** Link finder for official SRT and PDF transcripts on `ocw.mit.edu` pages.
-5. **Optional: handwriting and DOCX imports**, then **Parakeet** for long audio (needs ffmpeg in the image, chunking, the upload API and backup exclusions).
+4. **Open course material.** Web search for the course page with confirmation (needs the host
+   change above, else the learner pastes a link); link finder and download for official SRT and
+   PDF transcripts on `ocw.mit.edu` pages, with attribution.
+5. **Later, not v1:** handwriting and DOCX imports (open questions in
+   [ADR-0010](adr/0010-lecture-notes-ux.md)), and Parakeet for long audio.
 
 ## Risks
 

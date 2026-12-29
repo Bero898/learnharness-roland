@@ -98,6 +98,6 @@ supersedes the old one, and update only the old one's status line.
 | [0008](0008-homework-submission-storage.md) | Submission storage, size limits and backup | Homework | Proposed (mostly answered) |
 | [0009](0009-lecture-notes-data-model.md) | Lecture notes data model | Lecture notes | Proposed (mostly answered) |
 | [0010](0010-lecture-notes-ux.md) | Note-taking UX and imports | Lecture notes | Proposed (mostly answered) |
-| [0011](0011-transcript-acquisition.md) | Transcript acquisition | Lecture notes | Proposed (partly answered) |
-| [0012](0012-notes-transcript-gap-analysis.md) | Comparing notes with the transcript | Lecture notes | Proposed (partly answered) |
+| [0011](0011-transcript-acquisition.md) | Transcript acquisition | Lecture notes | Proposed (mostly answered) |
+| [0012](0012-notes-transcript-gap-analysis.md) | Comparing notes with the transcript | Lecture notes | Proposed (mostly answered) |
 | [0013](0013-lecture-notes-privacy-and-backup.md) | Privacy and backup for notes and transcripts | Lecture notes | Proposed |

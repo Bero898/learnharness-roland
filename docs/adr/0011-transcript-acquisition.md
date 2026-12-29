@@ -1,6 +1,6 @@
 # 0011. Transcript acquisition
 
-- Status: Proposed (order and no-transcript fallback chosen by Roland, 2026-12-29; questions open)
+- Status: Proposed (main questions answered by Roland, 2026-12-29; two details open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0012 gap analysis](0012-notes-transcript-gap-analysis.md), [0013 privacy and backup](0013-lecture-notes-privacy-and-backup.md), [lecture notes vision](../lecture-notes-vision.md)
@@ -101,21 +101,36 @@ These are not mutually exclusive. The question is which ones to build, and in wh
 - Good, because it works for every lecture and raises no terms or licence question.
 - Bad, because the app then knows only what such a lecture *usually* covers, not what this one said. The report must say so ([0012](0012-notes-transcript-gap-analysis.md)).
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-Roland chose the overall order on 2026-12-29: use the lecture's own open material when it
-is an open course or one that can be found, and otherwise ask the learner to describe the
-lecture's objectives and content (**option 6**). The rest is still a recommendation:
+The app looks for a lecture's material in this order:
 
-- Phase 1: **option 1 (upload)** with SRT, VTT, plain text, Markdown and PDF, plus a "paste transcript" box.
-- Phase 2: **option 2 (OCW fetch)** for `ocw.mit.edu` resource URLs only.
-- Phase 3, optional: **option 3 (Parakeet)** for learner-supplied audio, once the long-audio pipeline and backup exclusions exist.
-- **Reject option 4**, and leave option 5 out of scope.
+1. **Upload or paste** (option 1): SRT, VTT, plain text, Markdown and PDF, plus a "paste
+   transcript" box.
+2. **The lecture's own open course material** (option 2, widened). The learner pastes a
+   course link, or the app **searches the web** for the course page and shows what it found,
+   with source and licence, for the learner to confirm. Files are downloaded automatically
+   **only from MIT OCW** (`ocw.mit.edu`), whose terms are checked above. For any other site
+   the learner gets the link and uploads the file.
+3. **A description by the learner** (option 6) when there is no transcript.
+
+**Rejected: option 4.** YouTube captions are never fetched, by any route.
+**Left out of v1: option 3** (Parakeet on uploaded audio). Option 5 (Gemini) is out of scope.
+
+## Consequences
+
+- No ffmpeg, long-audio pipeline or large uploads are needed in v1.
+- The documented plugin API (upstream 0.9.3) gives plugins **no access to the app's web
+  search** ([`docs/plugin-authoring.md`](../plugin-authoring.md)). Searching therefore needs
+  a small host change. It also needs a search service set up in the app
+  ([`docs/architecture.md`](../architecture.md#file-access-and-external-services)). Without
+  either, the learner pastes the course link.
+- A search query contains the course and lecture title, and goes to that search service.
 
 ## Open questions
 
-1. Do you accept rejecting all YouTube caption routes, including libraries that "usually work"? This is a legal and ToS choice, so it's yours.
-2. For Parakeet: is a separate long-audio pipeline (ffmpeg in the image, chunked background job, a larger upload limit) worth building, or is upload-only enough for v1?
-3. Should a lecture hold **several transcripts** (for example OCW SRT and a Parakeet run), with one marked primary, or exactly one?
-4. How does the app find a lecture's open material? (a) Only from an OCW link the learner pastes, or (b) also by searching the web for the course page and showing what it found, with source and licence, for the learner to confirm. Recommended: (b) for finding, but automatic download only from OCW, whose terms are checked above.
+1. ~~YouTube caption routes~~ (answered: never fetched).
+2. ~~Parakeet~~ (answered: not in v1).
+3. Should a lecture hold several transcripts with one marked primary, or exactly one? Recommended: exactly one in v1; a new upload replaces it after a confirmation.
+4. ~~Finding open material~~ (answered: web search with confirmation, automatic download from OCW only).
 5. Should attribution (source URL, licence, retrieval date) be stored and shown with every fetched transcript? Recommended: yes, because CC BY-NC-SA requires attribution when sharing.

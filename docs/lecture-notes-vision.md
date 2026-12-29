@@ -37,19 +37,19 @@ and PDF first). Each import stays a separate document, so it never changes what 
 
 ## Transcripts, without breaking anyone's terms
 
-Proposed ([ADR-0011](adr/0011-transcript-acquisition.md)):
+Chosen by Roland ([ADR-0011](adr/0011-transcript-acquisition.md)):
 
 1. Upload a transcript (SRT, VTT, text, PDF), or paste one.
-2. Fetch the official transcript from MIT OCW, which publishes SRT and PDF transcripts
-   under CC BY-NC-SA 4.0.
-3. Optionally, transcribe audio the learner legitimately has, using the local Parakeet model.
+2. Find the lecture's own open course material: from a link, or by searching the web and
+   asking the learner to confirm. Files download automatically only from MIT OCW, which
+   publishes transcripts under CC BY-NC-SA 4.0. For other sites the learner gets the link.
 
 When there is no transcript, the learner **describes the lecture's objectives and content**
 instead, and the feedback is based on what such a lecture should cover (chosen by Roland).
 
 YouTube captions are **not** fetched: the official API allows caption download only to
 users who can edit the video, and scraping is forbidden by YouTube's Terms of Service.
-That is a decision for the human, presented in ADR-0011.
+Roland has decided to never fetch them.
 
 ## The gap analysis
 
@@ -86,6 +86,7 @@ gap analysis sends notes and transcript text to the configured model provider.
 
 - Any YouTube caption or audio download, and playing videos inside the app.
 - Automatic analysis without a button press.
+- Transcribing uploaded audio with Parakeet.
 - Sharing notes or transcripts with anyone.
 
 ## Implementation notes

@@ -1,6 +1,6 @@
 # 0012. Comparing notes with the transcript
 
-- Status: Proposed (no-transcript fallback chosen by Roland, 2026-12-29; questions open)
+- Status: Proposed (main questions answered by Roland, 2026-12-29; three details open)
 - Date: 2026-12-21
 - Deciders: Roland
 - Related: [0009 data model](0009-lecture-notes-data-model.md), [0011 transcripts](0011-transcript-acquisition.md), [lecture notes vision](../lecture-notes-vision.md)
@@ -98,17 +98,36 @@ d. **Flashcards**: indirectly, once the material is in the graph.
 - Good, because the outline doubles as a lecture table of contents in the view.
 - Bad, because it is two steps, and the outline loses fine detail.
 
-## Recommendation
+## Decision outcome (Roland, 2026-12-29)
 
-- Method **3**, with outline chunks done as in 2 for long transcripts. Use the Cheap slot by default, configurable, as a `ctx.workers` task with a strict result schema. Run only on demand (button), never automatically.
-- Show the estimated input tokens before running.
-- Results: **a + b** in v1. For **c**, add a one-click "Send notes to graph" that hands off to the existing Extract files flow (no new host API). **d** follows from c.
+- **Report sections, in this order:** what you missed, what you covered, what you focused on
+  most, possible mistakes, follow-up questions (`missed`, `captured`, `emphasis`, `errors`,
+  `followUps`).
+- **"Most interesting to you"** is worked out from what the notes dwell on. A ⭐ in the notes
+  also counts when the learner uses one, but nothing requires it.
+- **Model:** the Cheap slot by default, changeable in settings. The estimated size is shown
+  before each run.
+- **Without a transcript**, the report works from the learner's description and says so
+  (table above).
+
+Still a recommendation:
+
+- Method **3**, with outline chunks done as in 2 for long transcripts, as a `ctx.workers`
+  task with a strict result schema. It runs only when the learner presses the button.
+- Results: **a + b** in v1. For **c**, a one-click "Send notes to graph" that hands off to
+  the existing Extract files flow. **d** follows from c.
+
+## Consequences
+
+- The comparison sends notes, and the transcript or description, to the configured provider.
+- **b** needs a way for a plugin to start a teaching session with a prepared goal, which the
+  documented plugin API does not have ([plan](../lecture-notes-implementation-plan.md)).
 
 ## Open questions
 
-1. Which output sections do you want (missed, captured, emphasis, errors, follow-ups), and in what order?
-2. Should "interesting to me" come only from the notes (what you wrote at length or marked), or do you want an explicit marker in the editor (for example a ⭐ or `!!`)?
-3. Should the transcript go into the knowledge graph, or only your notes? The graph records objective propositions from teacher prose or imports; a full transcript adds a lot of material you may not have learned.
-4. Should a gap report automatically suggest a teaching session, or only when you ask?
-5. Default model slot for the comparison: Cheap or Strong?
-6. Should there be a cost cap (for example refuse above N input tokens without confirmation)?
+1. ~~Sections and order~~ (answered).
+2. ~~Marking interesting parts~~ (answered: worked out from the notes, ⭐ optional).
+3. Should the transcript go into the knowledge graph, or only your notes? Recommended: only notes, and only when the learner asks. A full transcript adds material the learner may not have learned.
+4. Should a report suggest a teaching session by itself, or only when the learner presses "Teach me what I missed"? Recommended: only the button.
+5. ~~Model~~ (answered: Cheap by default).
+6. Should there be a size limit above which a run needs an extra confirmation? Recommended: yes, 50,000 input tokens, editable.
