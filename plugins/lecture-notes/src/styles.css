@@ -87,9 +87,12 @@
   font-family: var(--font-mono); background: var(--background); color: var(--foreground);
 }
 
-.lh-lecture-notes-imports { display: flex; flex-direction: column; gap: .75rem; flex: 1; min-height: 0; overflow-y: auto; }
-.lh-lecture-notes-imports > * { width: 100%; max-width: 64rem; margin-inline: auto; padding-inline: 1.25rem; }
-.lh-lecture-notes-imports > :first-child { padding-block-start: 1rem; }
+.lh-lecture-notes-scroll { display: flex; flex-direction: column; gap: .75rem; flex: 1; min-height: 0; overflow-y: auto; padding-block-start: 1rem; }
+.lh-lecture-notes-scroll > * { width: 100%; max-width: 64rem; margin-inline: auto; padding-inline: 1.25rem; }
+.lh-lecture-notes-stack { display: flex; flex-direction: column; gap: .75rem; padding-block-end: 1rem; }
+.lh-lecture-notes-section { padding-block-start: 1rem; border-top: 1px solid var(--border); }
+.lh-lecture-notes-section h3 { font-weight: 600; }
+.lh-lecture-notes-transcript { display: flex; flex-direction: column; gap: .75rem; font-family: var(--font-prose); font-size: var(--lh-prose-size); line-height: var(--lh-prose-leading); overflow-wrap: anywhere; }
 .lh-lecture-notes-documents { padding-block-end: 1rem; }
 .lh-lecture-notes-document { padding-block: .25rem; border-top: 1px solid var(--border); }
 .lh-lecture-notes-document:first-child { border-top: 0; }
@@ -97,5 +100,7 @@
 
 .lh-lecture-notes-dialog { display: grid; gap: .75rem; font-size: .875rem; }
 .lh-lecture-notes-dialog h2 { font-size: 1rem; font-weight: 600; }
+/* A pasted transcript scrolls inside its field. */
+.lh-lecture-notes-dialog textarea { min-height: 10rem; max-height: 40vh; }
 .lh-lecture-notes-field { display: grid; gap: .25rem; }
 .lh-lecture-notes-label { font-size: .8125rem; font-weight: 500; }

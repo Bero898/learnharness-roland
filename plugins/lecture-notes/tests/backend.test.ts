@@ -127,3 +127,39 @@ test("a damaged or newer index is refused and left alone, and unknown fields sur
   await change("save-lecture", { id, ...lecture("Renamed") });
   assert.equal((await index() as unknown as { lectures: { description: string }[] }).lectures[0]!.description, "Added by a later version");
 });
+
+test("a lecture has one transcript with its source, and replacing or removing it leaves the notes", async t => {
+  const { change, call, dataDirectory } = await backend(t);
+  const id = (await change("save-lecture", lecture("One"))).lectures[0]!.id;
+  const file = path.join(dataDirectory, "lectures", id, "transcript.json");
+  const set = async (values: object) => (await change("set-transcript", { lectureId: id, notices: [], ...values })).lectures[0]!.transcript!;
+  await call("save-notes", { lectureId: id, text: "Mine", expected: null });
+  const first = await set({ text: "1\n00:00:01,000 --> 00:00:02,000\nHi.\n", name: "one.srt", sourceUrl: "https://ocw.mit.edu/18-06", licence: " CC BY-NC-SA 4.0 " });
+  assert.deepEqual([first.format, first.origin, first.name, first.sourceUrl, first.licence, first.file], ["srt", "upload", "one.srt", "https://ocw.mit.edu/18-06", "CC BY-NC-SA 4.0", `lectures/${id}/transcript.json`]);
+  assert.deepEqual(await call("read-transcript", { lectureId: id }), { cues: [{ startSec: 1, endSec: 2, text: "Hi." }] });
+  await assert.rejects(set({ text: "  " }), /contains no text/);
+  await assert.rejects(set({ text: "x", sourceUrl: "javascript:alert(1)" }), /full web link/);
+  assert.equal((await call<Library>("get-library")).lectures[0]!.transcript!.id, first.id, "a refused transcript replaces nothing");
+  const second = await set({ text: "--- Page 1 ---\n\nBye.", pdf: true, notices: ["Skipped 1 image-only page"] });
+  assert.notEqual(second.id, first.id);
+  assert.deepEqual([second.format, second.name, second.sourceUrl, second.notices.length], ["pdf-text", undefined, undefined, 1]);
+  assert.deepEqual(await call("read-transcript", { lectureId: id }), { cues: [{ text: "Bye." }] });
+  const sourced = (await change("save-transcript-source", { lectureId: id, sourceUrl: "https://see.stanford.edu/", licence: "" })).lectures[0]!.transcript!;
+  assert.deepEqual([sourced.id, sourced.sourceUrl, sourced.licence], [second.id, "https://see.stanford.edu/", undefined]);
+  const renamed = (await change("save-lecture", { id, ...lecture("Renamed") })).lectures[0]!;
+  assert.equal(renamed.transcript!.id, second.id, "editing the lecture keeps its transcript");
+  assert.equal((await change("delete-transcript", { lectureId: id })).lectures[0]!.transcript, undefined);
+  assert.equal(existsSync(file), false);
+  await assert.rejects(call("read-transcript", { lectureId: id }), /no transcript/);
+  assert.equal((await call<NoteSnapshot>("read-notes", { lectureId: id })).text, "Mine");
+});
+
+test("a description is saved with the lecture and can be cleared", async t => {
+  const { change } = await backend(t);
+  const id = (await change("save-lecture", lecture("One"))).lectures[0]!.id;
+  const save = async (description: string) => (await change("save-description", { lectureId: id, description })).lectures[0]!.description;
+  assert.equal(await save(" - Pivots\n- Singular matrices \n"), "- Pivots\n- Singular matrices");
+  assert.equal((await change("save-lecture", { id, ...lecture("Renamed") })).lectures[0]!.description, "- Pivots\n- Singular matrices");
+  await assert.rejects(save("x".repeat(20_001)), /at most 20,000/);
+  assert.equal(await save("  "), undefined);
+});

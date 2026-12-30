@@ -1,7 +1,7 @@
 # Lecture notes: implementation plan
 
 **Approved by Roland (2026-12-29)**, to be built before homework. Each phase is its own pull
-request. Phase 1 is built. The decisions are in [`docs/adr/`](adr/README.md).
+request. Phases 1 and 2 are built. The decisions are in [`docs/adr/`](adr/README.md).
 
 ## Package and host boundary
 
@@ -92,7 +92,20 @@ Roland accepted these suggestions together when approving the plan (2026-12-29).
   written. It still checks the revision and replaces the file atomically.
 - Notes and each converted import can be at most 2 MiB of text.
 
-Two choices came up while building. They are built as suggested, and **Roland has not
+## Phase 2 as built
+
+- A transcript record also has the uploaded file's `name` and the converter's `notices`, which
+  [ADR-0009](adr/0009-lecture-notes-data-model.md) did not list.
+- A pasted transcript has the origin `upload`. The content decides the format, so a pasted SRT
+  is read as SRT.
+- The source link and licence are optional and typed by the learner. When missing, the page
+  says "not given".
+- Cues are stored as uploaded. Only the page joins them into passages of about 30 seconds.
+- A description is kept when a transcript is added, and shown again if the transcript is removed.
+
+## Choices to confirm
+
+Two choices came up while building phase 1. They are built as suggested, and **Roland has not
 confirmed them yet**:
 
 1. Deleting a lecture asks first, then permanently deletes its notes and imports. Deleting a

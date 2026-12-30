@@ -1,5 +1,7 @@
-/** The plugin's own records. `courses.json` holds this index; notes and
- * imported documents are separate Markdown files beside it. */
+import type { TranscriptFormat } from "./transcripts.ts";
+
+/** The plugin's own records. `courses.json` holds this index; notes, imported
+ * documents and transcripts are separate files beside it. */
 export const LIBRARY_VERSION = 1;
 export const STATUSES = ["planned", "watching", "watched"] as const;
 export type LectureStatus = typeof STATUSES[number];
@@ -26,6 +28,21 @@ export interface ImportedDocument {
   notices: string[];
 }
 
+/** The lecture's one transcript. Its cues are in `file`, relative to the data folder. */
+export interface TranscriptRef {
+  id: string;
+  origin: "upload" | "ocw";
+  /** The uploaded file's name. Absent when the text was pasted. */
+  name?: string;
+  sourceUrl?: string;
+  licence?: string;
+  retrievedAt: string;
+  format: TranscriptFormat;
+  file: string;
+  /** What the converter warned about, such as skipped pages. */
+  notices: string[];
+}
+
 export interface Lecture {
   id: string;
   /** Absent for a lecture outside any course. */
@@ -37,6 +54,9 @@ export interface Lecture {
   video?: { url: string };
   status: LectureStatus;
   imports: ImportedDocument[];
+  /** What the lecture is about, in the learner's words. Used when there is no transcript. */
+  description?: string;
+  transcript?: TranscriptRef;
   createdAt: string;
   updatedAt: string;
 }
@@ -48,6 +68,9 @@ export interface LectureInput { id?: string; title: string; courseId?: string; n
 
 export const emptyLibrary = (): Library => ({ version: LIBRARY_VERSION, courses: [], lectures: [] });
 
+export interface TranscriptSource { sourceUrl?: string; licence?: string }
+export const MAX_DESCRIPTION = 20_000;
+
 type Fields = Record<string, unknown>;
 const isObject = (value: unknown): value is Fields => !!value && typeof value === "object" && !Array.isArray(value);
 const ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -56,10 +79,10 @@ export function requireId(value: unknown, what: string): string {
   if (typeof value !== "string" || !ID.test(value)) throw new Error(`Expected a valid ${what} ID.`);
   return value;
 }
-function title(value: unknown, what: string): string {
+function shortText(value: unknown, what: string): string {
   const text = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-  if (!text) throw new Error(`Enter a ${what} title.`);
-  if (text.length > 300) throw new Error(`A ${what} title can have at most 300 characters.`);
+  if (!text) throw new Error(`Enter a ${what}.`);
+  if (text.length > 300) throw new Error(`The ${what} can have at most 300 characters.`);
   return text;
 }
 /** Only web links are kept, because these are opened with one click. */
@@ -77,10 +100,10 @@ const blank = (value: unknown) => value === undefined || value === null || (type
 /** Validate what the learner typed. */
 export function courseInput(value: unknown): CourseInput {
   if (!isObject(value)) throw new Error("Expected a course.");
-  const provider = blank(value.provider) ? undefined : title(value.provider, "provider");
+  const provider = blank(value.provider) ? undefined : shortText(value.provider, "provider");
   return {
     ...(value.id === undefined ? {} : { id: requireId(value.id, "course") }),
-    title: title(value.title, "course"),
+    title: shortText(value.title, "course title"),
     ...(provider ? { provider } : {}),
     ...(blank(value.url) ? {} : { url: webUrl(value.url) }),
   };
@@ -94,11 +117,20 @@ export function lectureInput(value: unknown): LectureInput {
   if (!STATUSES.includes(status as LectureStatus)) throw new Error("Expected planned, watching or watched.");
   return {
     ...(value.id === undefined ? {} : { id: requireId(value.id, "lecture") }),
-    title: title(value.title, "lecture"),
+    title: shortText(value.title, "lecture title"),
     ...(value.courseId === undefined ? {} : { courseId: requireId(value.courseId, "course") }),
     ...(number === undefined ? {} : { number: number as number }),
     ...(blank(value.videoUrl) ? {} : { videoUrl: webUrl(value.videoUrl) }),
     status: status as LectureStatus,
+  };
+}
+
+/** Where a transcript came from. Both parts are optional. */
+export function transcriptSource(value: unknown): TranscriptSource {
+  if (!isObject(value)) throw new Error("Expected a transcript source.");
+  return {
+    ...(blank(value.sourceUrl) ? {} : { sourceUrl: webUrl(value.sourceUrl) }),
+    ...(blank(value.licence) ? {} : { licence: shortText(value.licence, "licence") }),
   };
 }
 
@@ -120,13 +152,16 @@ export function parseLibrary(text: string): Library {
     return item;
   };
   const optional = (item: Fields, key: string, type: string) => item[key] === undefined || typeof item[key] === type;
+  const transcriptRef = (item: unknown) => item === undefined || isObject(item) && typeof item.id === "string" && ID.test(item.id) &&
+    typeof item.retrievedAt === "string" && typeof item.format === "string" && Array.isArray(item.notices) &&
+    (["name", "sourceUrl", "licence"] as const).every(key => optional(item, key, "string"));
   for (const item of courses) {
     const course = record(item, "course");
     if (!optional(course, "provider", "string") || !optional(course, "url", "string")) throw damaged("a course is damaged");
   }
   for (const item of lectures) {
     const lecture = record(item, "lecture");
-    if (!optional(lecture, "courseId", "string") || !optional(lecture, "number", "number") || !STATUSES.includes(lecture.status as LectureStatus) ||
+    if (!optional(lecture, "courseId", "string") || !optional(lecture, "number", "number") || !optional(lecture, "description", "string") || !transcriptRef(lecture.transcript) || !STATUSES.includes(lecture.status as LectureStatus) ||
       !(lecture.video === undefined || isObject(lecture.video) && typeof lecture.video.url === "string") || !Array.isArray(lecture.imports) ||
       !lecture.imports.every(entry => isObject(entry) && typeof entry.id === "string" && ID.test(entry.id) && typeof entry.name === "string" &&
         typeof entry.importedAt === "string" && Array.isArray(entry.notices) && entry.notices.every(notice => typeof notice === "string"))) {

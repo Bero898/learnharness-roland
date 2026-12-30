@@ -34,7 +34,7 @@ export function mountImports(app: App, lectureId: string) {
   }
 
   function show(container: HTMLElement, signal: AbortSignal): void {
-    const root = el("div", "lh-lecture-notes-imports");
+    const root = el("div", "lh-lecture-notes-scroll");
     const row = el("div", "lh-lecture-notes-row");
     const picker = el("input");
     picker.type = "file";
