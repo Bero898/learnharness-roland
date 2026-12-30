@@ -150,6 +150,32 @@ try {
   assert.equal(fs.readdirSync(path.join(records, "lectures", lecture.id, "imported")).length, 1);
   assert.ok(fs.readFileSync(notes, "utf8").startsWith("# Row picture"));
 
+  // A description stands in until there is a transcript. Its times lead into the video.
+  await press("Transcript"); await press("Describe the lecture");
+  await page.type('[role="dialog"] textarea[aria-label="Description"]', "- Row and column pictures"); await press("Save"); await closed();
+  await text(".lh-lecture-notes-section li", "Row and column pictures");
+  const srt = path.join(home, "lecture-1.srt");
+  fs.writeFileSync(srt, Array.from({ length: 8 }, (_, i) => `${i + 1}\r\n00:0${Math.floor(i / 6)}:${i % 6}0,000 --> 00:0${Math.floor(i / 6)}:${i % 6}9,000\r\nSpoken line ${i + 1}.\r\n`).join("\r\n"));
+  const transcriptPicker = await page.waitForSelector('input[aria-label="Transcript file"]');
+  await transcriptPicker.uploadFile(srt);
+  await fill("Source link (optional)", "https://ocw.mit.edu/courses/18-06/"); await fill("Licence (optional)", "CC BY-NC-SA 4.0");
+  await press("Add transcript"); await closed();
+  await text(".lh-lecture-notes-transcript", "Spoken line 8.");
+  assert.deepEqual(await page.$$eval(".lh-lecture-notes-transcript p", nodes => nodes.map(node => [node.textContent, node.querySelector("a").href])), [
+    ["0:00 Spoken line 1. Spoken line 2. Spoken line 3.", "https://www.youtube.com/watch?v=J7DzL2_Na80&t=0s"],
+    ["0:30 Spoken line 4. Spoken line 5. Spoken line 6.", "https://www.youtube.com/watch?v=J7DzL2_Na80&t=30s"], ["1:00 Spoken line 7. Spoken line 8.", "https://www.youtube.com/watch?v=J7DzL2_Na80&t=60s"]]);
+  await text(".lh-lecture-notes-stack > .lh-lecture-notes-muted", "Source: ocw.mit.edu. Licence: CC BY-NC-SA 4.0.");
+  const inset = await page.evaluate(() => document.querySelector(".lh-lecture-notes-stack").getBoundingClientRect().top - document.querySelector(".lh-lecture-notes-body").getBoundingClientRect().top);
+  assert.ok(inset >= 16, `the first line needs room below the header: ${inset}`);
+  await shot("transcript");
+  await press("Replace"); await press("Paste text");
+  await page.type('[role="dialog"] textarea[aria-label="Transcript"]', "0:05\nPasted words\n0:40\nMore words"); await shot("replace-transcript"); await press("Replace transcript"); await closed();
+  await text(".lh-lecture-notes-transcript", "More words");
+  await press("Remove"); await press("Remove transcript"); await closed();
+  await text(".lh-lecture-notes-section li", "Row and column pictures");
+  assert.equal(fs.existsSync(path.join(path.dirname(notes), "transcript.json")), false);
+  await shot("description");
+
   // A change made elsewhere is not overwritten.
   await press("My notes"); await page.waitForSelector(editor, { visible: true });
   fs.writeFileSync(notes, "Written outside the app");

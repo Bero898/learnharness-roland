@@ -3,14 +3,16 @@ import { rmSync } from "node:fs";
 import path from "node:path";
 import type { PluginBackendContext, PluginWriteScope } from "learnharness-plugin-api";
 import {
-  courseInput, emptyLibrary, lectureInput, MAX_DOCUMENT_BYTES, parseLibrary, requireId,
-  type Course, type ImportedDocument, type Lecture, type Library,
+  courseInput, emptyLibrary, lectureInput, MAX_DESCRIPTION, MAX_DOCUMENT_BYTES, parseLibrary, requireId, transcriptSource,
+  type Course, type ImportedDocument, type Lecture, type Library, type TranscriptRef,
 } from "./model.ts";
 import type { NoteSnapshot, SaveResult } from "./storage.ts";
+import { parseTranscript, readCues, writeCues } from "./transcripts.ts";
 
 const INDEX = "courses.json";
 const notesFile = (lectureId: string) => `lectures/${lectureId}/notes.md`;
 const importFile = (lectureId: string, importId: string) => `lectures/${lectureId}/imported/${importId}.md`;
+const transcriptFile = (lectureId: string) => `lectures/${lectureId}/transcript.json`;
 const revisionOf = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
 function fields(input: unknown): Record<string, unknown> {
@@ -22,6 +24,12 @@ function markdown(value: unknown, what: string): string {
   if (Buffer.byteLength(value) > MAX_DOCUMENT_BYTES) throw new Error(`${what[0]!.toUpperCase()}${what.slice(1)} can be at most 2 MiB.`);
   return value;
 }
+
+function noticesOf(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 20 || !value.every(notice => typeof notice === "string" && notice.length <= 1000)) throw new Error("Expected conversion notices.");
+  return [...value];
+}
+const fileName = (value: unknown) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 300) : "";
 
 type Context = Pick<PluginBackendContext, "dataDirectory" | "storage" | "handle"> & { events: Pick<PluginBackendContext["events"], "emit"> };
 
@@ -125,12 +133,11 @@ export function activate(ctx: Context): void {
     const { lectureId, name, markdown: value, notices } = fields(input);
     const id = requireId(lectureId, "lecture");
     const text = markdown(value, "imported text");
-    const label = typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+    const label = fileName(name), warnings = noticesOf(notices);
     if (!label) throw new Error("Expected the imported file's name.");
-    if (!Array.isArray(notices) || notices.length > 20 || !notices.every(notice => typeof notice === "string" && notice.length <= 1000)) throw new Error("Expected conversion notices.");
     return change((library, files, now) => {
       const lecture = lectureIn(library, id);
-      const entry: ImportedDocument = { id: randomUUID(), name: label, importedAt: now, notices: [...notices] };
+      const entry: ImportedDocument = { id: randomUUID(), name: label, importedAt: now, notices: warnings };
       files.replaceText(importFile(id, entry.id), text);
       lecture.imports.push(entry);
       lecture.updatedAt = now;
@@ -156,6 +163,65 @@ export function activate(ctx: Context): void {
       lecture.imports = lecture.imports.filter(entry => entry.id !== document);
       lecture.updatedAt = now;
       return () => remove(importFile(id, document));
+    });
+  });
+
+  // A lecture has at most one transcript, so this also replaces it.
+  ctx.handle("set-transcript", input => {
+    const { lectureId, text, pdf, name, notices, ...rest } = fields(input);
+    const id = requireId(lectureId, "lecture"), source = transcriptSource(rest), label = fileName(name), warnings = noticesOf(notices);
+    const { format, cues } = parseTranscript(markdown(text, "transcript text"), { pdf: pdf === true, name: label });
+    return change((library, files, now) => {
+      const lecture = lectureIn(library, id);
+      files.replaceText(transcriptFile(id), writeCues(cues));
+      lecture.transcript = { id: randomUUID(), origin: "upload", ...(label ? { name: label } : {}), ...source, retrievedAt: now, format, file: transcriptFile(id), notices: warnings };
+      lecture.updatedAt = now;
+    });
+  });
+
+  const transcriptOf = (lecture: Lecture): TranscriptRef => {
+    if (!lecture.transcript) throw new Error("This lecture has no transcript.");
+    return lecture.transcript;
+  };
+  ctx.handle("save-transcript-source", input => {
+    const { lectureId, ...rest } = fields(input);
+    const id = requireId(lectureId, "lecture"), source = transcriptSource(rest);
+    return change((library, _files, now) => {
+      const lecture = lectureIn(library, id), transcript = transcriptOf(lecture);
+      for (const key of ["sourceUrl", "licence"] as const) delete transcript[key];
+      Object.assign(transcript, source);
+      lecture.updatedAt = now;
+    });
+  });
+
+  ctx.handle("read-transcript", input => {
+    const id = requireId(fields(input).lectureId, "lecture");
+    return ctx.storage.withWriteScope(files => {
+      transcriptOf(lectureIn(load(files), id));
+      const text = files.readText(transcriptFile(id));
+      if (text === undefined) throw new Error("The saved transcript is missing.");
+      return { cues: readCues(text) };
+    });
+  });
+
+  ctx.handle("delete-transcript", input => {
+    const id = requireId(fields(input).lectureId, "lecture");
+    return change((library, _files, now) => {
+      const lecture = lectureIn(library, id);
+      delete lecture.transcript;
+      lecture.updatedAt = now;
+      return () => remove(transcriptFile(id));
+    });
+  });
+
+  ctx.handle("save-description", input => {
+    const { lectureId, description } = fields(input);
+    const id = requireId(lectureId, "lecture"), text = markdown(description, "description").trim();
+    if (text.length > MAX_DESCRIPTION) throw new Error("The description can have at most 20,000 characters.");
+    return change((library, _files, now) => {
+      const lecture = lectureIn(library, id);
+      if (text) lecture.description = text; else delete lecture.description;
+      lecture.updatedAt = now;
     });
   });
 }

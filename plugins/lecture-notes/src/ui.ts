@@ -26,7 +26,7 @@ export function button(ui: PluginUi, parent: HTMLElement, props: PluginButtonPro
 }
 
 type Submit = () => Promise<unknown>;
-interface Form {
+export interface Form {
   body: HTMLElement;
   signal: AbortSignal;
   field(label: string, mount: (slot: HTMLElement) => { focus(): void }): { focus(): void };

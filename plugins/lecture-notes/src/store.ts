@@ -1,4 +1,5 @@
-import type { CourseInput, LectureInput, Library } from "./model.ts";
+import type { CourseInput, LectureInput, Library, TranscriptSource } from "./model.ts";
+import type { Cue } from "./transcripts.ts";
 import { message } from "./ui.ts";
 
 type Call = <T>(operation: string, input?: unknown) => Promise<T>;
@@ -54,6 +55,11 @@ export function createStore(call: Call, signal: AbortSignal) {
     addImport: (lectureId: string, document: { name: string; markdown: string; notices: string[] }) => change("add-import", { lectureId, ...document }),
     deleteImport: (lectureId: string, importId: string) => change("delete-import", { lectureId, importId }),
     readImport: (lectureId: string, importId: string) => call<{ text: string }>("read-import", { lectureId, importId }),
+    setTranscript: (lectureId: string, transcript: { text: string; name?: string; pdf: boolean; notices: string[] } & TranscriptSource) => change("set-transcript", { lectureId, ...transcript }),
+    saveTranscriptSource: (lectureId: string, source: TranscriptSource) => change("save-transcript-source", { lectureId, ...source }),
+    deleteTranscript: (lectureId: string) => change("delete-transcript", { lectureId }),
+    readTranscript: (lectureId: string) => call<{ cues: Cue[] }>("read-transcript", { lectureId }),
+    saveDescription: (lectureId: string, description: string) => change("save-description", { lectureId, description }),
   };
 }
 export type Store = ReturnType<typeof createStore>;

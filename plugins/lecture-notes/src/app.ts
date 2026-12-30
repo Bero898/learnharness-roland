@@ -66,8 +66,8 @@ export function editLecture(app: App, signal: AbortSignal, lecture?: Lecture, co
 }
 
 export function deleteLecture(app: App, signal: AbortSignal, lecture: Lecture): void {
-  const imports = lecture.imports.length ? ` and ${count(lecture.imports.length, "imported document")}` : "";
-  confirmDelete(app.ui, signal, "Delete lecture?", `This permanently deletes “${lecture.title}”, your notes for it${imports}. It can't be undone.`, "Delete lecture", async () => {
+  const parts = [`“${lecture.title}”`, "your notes for it", ...(lecture.imports.length ? [count(lecture.imports.length, "imported document")] : []), ...(lecture.transcript ? ["its transcript"] : [])];
+  confirmDelete(app.ui, signal, "Delete lecture?", `This permanently deletes ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}. It can't be undone.`, "Delete lecture", async () => {
     await app.store.deleteLecture(lecture.id);
     app.notes.discard(lecture.id);
   });
